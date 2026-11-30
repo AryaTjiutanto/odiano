@@ -17,7 +17,7 @@ import { createRequestVerificationToken } from "./verification.service.js";
 import VerificationChallenge from "../models/verificationChallenge.model.js";
 import { VERIFICATION_CHALLENGE_STATUS } from "../consts/verificationChallenge.const.js";
 import { generateRequestVerificationToken } from "../libs/request-verification/verification.token.js";
-import logger from "../libs/log/logger.js";
+import mongoose from "mongoose";
 
 const oneDayAge = 1 * 24 * 60 * 60 * 1000;
 
@@ -326,33 +326,46 @@ export const resendSessionVerification = async (verificationChallengeId: string,
 }
 
 export const verifySession = async (verificationChallengeId: string, code: string, deviceId: string, userAgent: string | null): Promise<AuthToken> => {
-    // get and validate verification challenge
-    const verificationChallenge = await VerificationChallenge.findById(verificationChallengeId);
+    let token;
+    const session = await mongoose.startSession()
 
-    if (
-        !verificationChallenge ||
-        verificationChallenge.status !== VERIFICATION_CHALLENGE_STATUS.PENDING ||
-        verificationChallenge.expireAt < new Date()
-    ) {
-        throw new AppError(
-            403,
-            ERROR_RESPONSE_CODE.invalidRequestVerificationToken,
-            "Invalid or expired verification challenge"
-        );
+    try {
+        await session.withTransaction(async () => {
+            // get and validate verification challenge
+            const verificationChallenge = await VerificationChallenge.findById(verificationChallengeId).session(session);
+    
+            if (
+                !verificationChallenge ||
+                verificationChallenge.status !== VERIFICATION_CHALLENGE_STATUS.PENDING ||
+                verificationChallenge.expireAt < new Date()
+            ) {
+                throw new AppError(
+                    403,
+                    ERROR_RESPONSE_CODE.invalidRequestVerificationToken,
+                    "Invalid or expired verification challenge"
+                );
+            }
+    
+            // validate otp
+            await verifyOTP(verificationChallengeId, code, OTP_PURPOSES.NEW_DEVICE_LOGIN, session);
+    
+            // validated
+            const sessionId = await createSession(deviceId, userAgent, verificationChallenge.user);
+            token = await createAuthToken(sessionId, verificationChallenge.user.toString());
+        })    
+    } finally {
+        await session.endSession();
     }
 
-    // validate otp
-    await verifyOTP(verificationChallengeId, code, OTP_PURPOSES.NEW_DEVICE_LOGIN);
-
-    // validated
-    const sessionId = await createSession(deviceId, userAgent, verificationChallenge.user);
-    const token = await createAuthToken(sessionId, verificationChallenge.user.toString());
+    if(!token) {
+        throw new AppError(500, ERROR_RESPONSE_CODE.internalServerError, "Something went wrong")
+    }
 
     return token;
 }
 
-export const getRequestVerificationToken = async (challengeId: string | null | undefined) : Promise<string | null> => {
-    if(!challengeId) return null;
+export const getRequestVerificationToken = async (challengeId: string | null | undefined): Promise<string | null> => {
+    if (!challengeId) return null;
 
     const challenge = await VerificationChallenge.findById(challengeId).select("expireAt user status");
 

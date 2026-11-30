@@ -15,7 +15,7 @@ const RequireAuthGuard = () => {
     }
 
     // is session verified
-    if (!isRequireVerification) {
+    if (isRequireVerification) {
         return <Navigate to="/verify" replace/>
     }
 

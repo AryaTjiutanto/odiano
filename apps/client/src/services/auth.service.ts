@@ -4,7 +4,6 @@ import { getDeviceId } from "../helpers/deviceId";
 import { store } from "../app/store";
 import { requireSessionVerification, setCredentials } from "../features/auth/auth.slice";
 import { initializeAuth } from "../features/auth/auth.thunk";
-import { setRequireVerification } from "../helpers/verificationChallenge.helper";
 
 export const googleAuth = async (credential: string) => {
     const result = await api.post<SuccessResponseData<AuthenticationResponse>>("/auth/google", { credential, deviceId: getDeviceId() });
@@ -24,8 +23,6 @@ export const signin = async (data: AuthenticateUserSchema): Promise<Verification
     // check is require verification
     if (responseData.requireVerification) {
         store.dispatch(requireSessionVerification(responseData.requestVerificationToken));
-        
-        setRequireVerification();
     } else {
         const accessToken = responseData?.[AUTH_TOKEN.ACCESS];
 

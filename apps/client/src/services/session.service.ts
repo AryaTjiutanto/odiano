@@ -4,6 +4,7 @@ import REQUEST_HEADERS from "@odiano/shared/dist/request/request.const";
 import { store } from "../app/store";
 import { setCredentials } from "../features/auth/auth.slice";
 import { getDeviceId } from "../helpers/deviceId";
+import { removeRequireVerification } from "../helpers/verificationChallenge.helper";
 
 export const getActiveSessions = async (): Promise<SessionsDTO> => {
     const response = await api.get<SuccessResponseData<SessionsDTO>>("/session/active");
@@ -55,11 +56,10 @@ export const verifySessionVerification = async (code: string) => {
         }
     );
 
-    console.log(response);
-
-    if (response.data.success || !response.data.data?.access_token) {
+    if (!response.data.success || !response.data.data?.access_token) {
         throw new Error("Authentication fail");
     }
 
+    removeRequireVerification();
     store.dispatch(setCredentials(response.data.data?.access_token));
 }

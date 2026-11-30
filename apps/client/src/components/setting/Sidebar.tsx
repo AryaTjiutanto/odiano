@@ -8,7 +8,7 @@ const Sidebar = () => {
     const { logoutHandler } = useLogout();
 
     return (
-        <aside className="w-full h-screen fixed sm:relative top-0 left-0 z-30 sm:z-auto bg-black sm:col-span-5">
+        <aside className="w-full h-screen fixed sm:sticky top-0 left-0 z-30 sm:z-auto bg-black sm:col-span-5 overflow-y-auto">
             <header className="w-full flex items-center space-x-3 px-5 sm:px-0 sticky top-0 pt-6 sm:pt-6 lg:pt-5 xl:pt-9 pb-6">
                 <div className="sm:hidden">
                     <GoBackIconButton />

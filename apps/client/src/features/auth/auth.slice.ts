@@ -2,6 +2,7 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit"
 import { initializeAuth, logout, refreshAccessToken } from "./auth.thunk";
 import type { CurrentUserDTO } from "@odiano/shared";
 import type { UploadedFileData } from "../../types/file.type";
+import { setRequireVerification } from "../../helpers/verificationChallenge.helper";
 
 type AuthState = {
     isAuthLoading: boolean,
@@ -56,6 +57,8 @@ const authSlice = createSlice({
             state.user.isEmailVerified = action.payload;
         },
         requireSessionVerification(state, action: PayloadAction<string>) {
+            setRequireVerification();
+
             state.isRequireVerification = true;
             state.requestVerificationToken = action.payload;
 
@@ -64,6 +67,7 @@ const authSlice = createSlice({
             state.isAuthLoading = false;
             state.isAuthenticated = false;
             state.user = null;
+
         }
     },
     extraReducers: (builder) => {

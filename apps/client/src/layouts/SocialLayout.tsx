@@ -60,7 +60,7 @@ const SocialLayout = ({children} : {children : ReactNode}) => {
                         </aside>
 
                         {/* main */}
-                        <main className="sm:col-span-7 md:col-span-9 llg:col-span-10 xl:col-span-4 2xl:col-span-9 pb-16 sm:pb-0 min-w-0">
+                        <main className="sm:col-span-7 md:col-span-9 lg:col-span-10 xl:col-span-4 2xl:col-span-9 pb-16 sm:pb-0 min-w-0">
                             {children}
                         </main>
                     </div>

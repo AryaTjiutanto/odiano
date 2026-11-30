@@ -11,6 +11,7 @@ import bcrypt from "bcrypt";
 import VerifyEmail from "../emails/verifyEmail.js";
 import NewDeviceLoginEmail from "../emails/NewDeviceLogin.js";
 import { getSessionDevice } from "../utils/userAgent.util.js";
+import { ClientSession } from "mongoose";
 
 type VerifyEmailData = {
     purpose : typeof OTP_PURPOSES.VERIFY_EMAIL,
@@ -85,8 +86,8 @@ export const createAndSendOTP = async (email:string, channel: OtpChannels, data 
     await setCache(sendEmailVerificationCacheKey, emailVerificationAttempt + 1, { PX: 1 * 24 * 60 * 60 * 1000 });
 }
 
-export const verifyOTP = async (target: string, code: string, purpose: OtpPurposes) => {
-    const otp = await OTP.findOne({ target, purpose }).sort({ createdAt: -1 }).select("_id +code expiresAt attempt");
+export const verifyOTP = async (target: string, code: string, purpose: OtpPurposes, session?: ClientSession) => {
+    const otp = await OTP.findOne({ target, purpose }).sort({ createdAt: -1 }).select("_id +code expiresAt attempt").session(session ?? null);
 
     if (!otp) {
         throw new AppError(400, ERROR_RESPONSE_CODE.badRequest, "Invalid code");
@@ -108,5 +109,5 @@ export const verifyOTP = async (target: string, code: string, purpose: OtpPurpos
         throw new AppError(400, ERROR_RESPONSE_CODE.badRequest, "Invalid code");
     }
 
-    await otp.deleteOne();
+    await otp.deleteOne().session(session ?? null);
 }

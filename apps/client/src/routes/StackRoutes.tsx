@@ -17,9 +17,14 @@ import SettingLayout from "../layouts/SettingLayout";
 import SocialContentLayout from "../layouts/SocialContentLayout";
 import DeviceAndSessions from "../pages/Settings/DeviceAndSession";
 import TwoFactorAuthentication from "../pages/Settings/TwoFactorAuthentication";
+import { useEffect } from "react";
 
 const StackRoutes = () => {
     const { stack } = useStackProvider();
+
+    useEffect(() => {
+        console.log(stack);
+    }, [stack])
 
     return (
         <>
@@ -30,7 +35,6 @@ const StackRoutes = () => {
                     return (
                         <Routes location={item.location}>
                             <Route element={<StackWrapper isTop={isTop} />}>
-
                                 {/* social */}
                                 <Route element={<SocialContentLayout />}>
                                     <Route element={<ExploreLayout />}>

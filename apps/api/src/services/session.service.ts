@@ -1,6 +1,6 @@
 import { AUTH_CACHE_KEYS, AUTH_TOKEN, ERROR_RESPONSE_CODE, SESSION_STATUS, SessionCache, SessionsDTO, SessionStatus } from "@odiano/shared";
 import { Session } from "../models/session.model.js";
-import { Types } from "mongoose";
+import { ClientSession, Types } from "mongoose";
 import { AppError } from "../errors/appError.error.js";
 import { getCache, setCache } from "@odiano/redis";
 import { Response } from "express";
@@ -58,15 +58,17 @@ export const updateOrCreateSession = async (deviceId: string, userAgent: string 
     return session._id;
 };
 
-export const createSession = async (deviceId: string, userAgent: string | null, userId: Types.ObjectId) : Promise<string> => {
-    const session = await Session.create({
+export const createSession = async (deviceId: string, userAgent: string | null, userId: Types.ObjectId, dbSession? : ClientSession) : Promise<string> => {
+    const [session] = await Session.create([{
         device: {
             userAgent,
             deviceId
         },
         userId,
         lastLogin: new Date(),
-    })
+    }], {
+        session : dbSession
+    });
 
     await setSessionCache(session._id.toString(), userId.toString());
 

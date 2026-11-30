@@ -21,7 +21,7 @@ export const authentication = async (credential: string, deviceId: string, userA
         throw new UnauthorizedError();
     }
 
-    // check is user exist
+    // check is user exist 
     const currentUser = await User.findOne({ "authentication.providerId": payload.sub }).select("_id").lean();
 
     // signin

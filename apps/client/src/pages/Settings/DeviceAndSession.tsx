@@ -50,7 +50,7 @@ const DeviceAndSessions = () => {
                             You’re logged into these accounts on these devices and aren’t currently using them.
                         </p>
                     </div>
-                    <div className="mt-5 space-y-4">
+                    <div className="mt-5 space-y-4 pb-10">
                         {
                             (sessionData.isFetching) ?
                                 Array.from({ length: 3 }).map(() => (
