@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import { ImageAsset } from "../types/user.type.js";
 import { AUTH_PROVIDERS, AuthProviders } from "../consts/user.const.js";
-import { Role, ROLES } from "@odiano/shared";
+import { Role, ROLES, UserSettings } from "@odiano/shared";
 
 // types for schema
 type AuthenticationSchema = {
@@ -28,10 +28,32 @@ type UserSchema = {
 
     totalPosts : number,
     followingCount : number,
-    followerCount : number
+    followerCount : number,
+
+    settings : UserSettings,
 }
 
 // schema
+const userSettingsSchema = new mongoose.Schema<UserSettings>({
+    security : {
+        rememberMe : {
+            type : Boolean,
+            required : true,
+            default : true,
+        },
+        forgetAfter : {
+            type : Number,
+            default : 30,
+            required : true,
+        },
+        criticalSettingVerification : {
+            type : Boolean,
+            default : false,
+            required : true,
+        }
+    }
+});
+
 const profileImageSchema = new mongoose.Schema<ImageAsset>({
     url: {
         type: String,
@@ -143,6 +165,9 @@ const userSchema = new mongoose.Schema<UserSchema>({
     totalPosts : {
         type : Number,
         default : 0,
+    },
+    settings : {
+        type : userSettingsSchema,
     }
 }, { timestamps: true, toJSON : {versionKey : false} });
 

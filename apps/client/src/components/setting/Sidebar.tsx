@@ -1,4 +1,4 @@
-import { Lock, Smartphone } from "lucide-react";
+import { KeyRound, Lock, Smartphone } from "lucide-react";
 import { useLogout } from "../../hooks/useLogout";
 import GoBackIconButton from "../common/GoBackIconButton";
 import { Link, useLocation } from "react-router-dom";
@@ -30,12 +30,18 @@ const Sidebar = () => {
                             Devices and Sessions
                         </span>
                     </Link>
-                    <Link to={"/settings/two-factor-authentication"} className={`w-full px-3 rounded-lg h-12 flex items-center space-x-3 cursor-pointer duration-100 ${pathname == "/settings/two-factor-authentication" ? "bg-neutral-800" : "bg-transparent  hover:bg-neutral-800"}`}>
+                    <Link to={"/settings/security-verification"} className={`w-full px-3 rounded-lg h-12 flex items-center space-x-3 cursor-pointer duration-100 ${pathname == "/settings/security-verification" ? "bg-neutral-800" : "bg-transparent  hover:bg-neutral-800"}`}>
                         <Lock />
                         <span className="text-sm">
-                            Two-Factor Authentication
+                            Security Verification
                         </span>
                     </Link>
+                    {/* <Link to={"/settings/security-verification"} className={`w-full px-3 rounded-lg h-12 flex items-center space-x-3 cursor-pointer duration-100 ${pathname == "/settings/reset-password" ? "bg-neutral-800" : "bg-transparent  hover:bg-neutral-800"}`}>
+                        <KeyRound />
+                        <span className="text-sm">
+                            Reset Password
+                        </span>
+                    </Link> */}
                 </div>
             </div>
 

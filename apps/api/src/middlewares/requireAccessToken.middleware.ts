@@ -1,8 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { verifyAccessToken } from "../libs/auth/auth.token.js";
-import { AppError } from "../errors/appError.error.js";
 import { UnauthorizedError } from "../errors/unauthorized.error.js";
-import { ERROR_RESPONSE_CODE } from "@odiano/shared";
 import { validateRequestSession } from "../services/session.service.js";
 
 export const requireAccessToken = async (req: Request, res: Response, next: NextFunction) => {
@@ -16,7 +14,7 @@ export const requireAccessToken = async (req: Request, res: Response, next: Next
         const [prefix, token] = authorization.split(" ");
 
         if (prefix !== "Bearer" || !token) {
-            throw new AppError(401, ERROR_RESPONSE_CODE.unauthorized, "Invalid Authorization");
+            throw new UnauthorizedError();
         }
         const decoded = verifyAccessToken(token);
 

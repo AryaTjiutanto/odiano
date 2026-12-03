@@ -16,15 +16,10 @@ import StackWrapper from "../layouts/StackWrapper";
 import SettingLayout from "../layouts/SettingLayout";
 import SocialContentLayout from "../layouts/SocialContentLayout";
 import DeviceAndSessions from "../pages/Settings/DeviceAndSession";
-import TwoFactorAuthentication from "../pages/Settings/TwoFactorAuthentication";
-import { useEffect } from "react";
+import SecurityVerification from "../pages/Settings/SecurityVerification";
 
 const StackRoutes = () => {
     const { stack } = useStackProvider();
-
-    useEffect(() => {
-        console.log(stack);
-    }, [stack])
 
     return (
         <>
@@ -65,7 +60,7 @@ const StackRoutes = () => {
                                 <Route element={<RequireAuthGuard/>}>
                                     <Route path='/settings' element={<SettingLayout />}>
                                         <Route path="devices-and-sessions" element={<DeviceAndSessions />} />
-                                        <Route path="two-factor-authentication" element={<TwoFactorAuthentication />} />
+                                        <Route path="security-verification" element={<SecurityVerification />} />
                                     </Route>
                                 </Route>
 
