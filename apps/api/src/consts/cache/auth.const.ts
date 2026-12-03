@@ -4,7 +4,7 @@ export const AUTH_CACHE_KEYS = {
 
     SIGNUP_COUNT : (ip : string) => `auth:signup:count:ip:${ip}`,
 
-    SEND_OTP : (target : string) => `auth:send-email-verification:${target}`,
+    SEND_OTP : (target : string, ip : string) => `auth:send-email-verification:ip:${ip}:${target}`,
     VERIFY_EMAIL : (email : string) => `auth:verify-email:${email}`,
 
     SESSION : (sessionId : string) => `auth:session:${sessionId}`,

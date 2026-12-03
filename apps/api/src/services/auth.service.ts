@@ -1,4 +1,4 @@
-import { AUTH_CACHE_KEYS, AUTH_TOKEN, AuthToken, CurrentUserDTO, ERROR_RESPONSE_CODE, OTP_CHANNELS, OTP_PURPOSES, ROLES } from "@odiano/shared";
+import { AUTH_TOKEN, AuthToken, CurrentUserDTO, ERROR_RESPONSE_CODE, OTP_CHANNELS, OTP_PURPOSES, ROLES } from "@odiano/shared";
 import { AppError } from "../errors/appError.error.js";
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from "../libs/auth/auth.token.js";
 import { User } from "../models/user.model.js";
@@ -6,9 +6,8 @@ import bcrypt from "bcrypt";
 import { RefreshToken } from "../models/refreshToken.model.js";
 import { nanoid } from "nanoid";
 import { UnauthorizedError } from "../errors/unauthorized.error.js";
-import { delCache, getCache, setCache } from "@odiano/redis";
+import { delCache } from "@odiano/redis";
 import { failedAttemptHandler } from "../helpers/attempts/failedAttemptHandler.helper.js";
-import { tooManyAttemptHandler } from "../helpers/attempts/tooManyAttemptHandler.helper.js";
 import { createAndSendOTP, verifyOTP } from "./otp.service.js";
 import { createSession, updateExistsSession } from "./session.service.js";
 import { Session } from "../models/session.model.js";
@@ -17,7 +16,9 @@ import { createRequestVerificationToken } from "./verification.service.js";
 import VerificationChallenge from "../models/verificationChallenge.model.js";
 import { VERIFICATION_CHALLENGE_STATUS } from "../consts/verificationChallenge.const.js";
 import { generateRequestVerificationToken } from "../libs/request-verification/verification.token.js";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
+import { AUTH_CACHE_KEYS } from "../consts/cache/auth.const.js";
+import { trackAttemptHandler } from "../helpers/attempts/trackAttemptHandler.helper.js";
 
 const oneDayAge = 1 * 24 * 60 * 60 * 1000;
 
@@ -42,44 +43,38 @@ export const signIn = async ({ email, password, ip, userAgent, deviceId }: Signi
     const MAX_EMAIL_SIGNIN_ATTEMPT = 3;
     const MAX_SIGNIN_ATTEMPT = MAX_EMAIL_SIGNIN_ATTEMPT * 6;
 
-    // get, check and increase signin attempt
-    const signinAttemptsCacheKey = AUTH_CACHE_KEYS.SIGNIN_ATTEMPT(ip);
-    let signinAttempts = Number(await getCache(signinAttemptsCacheKey)) | 0;
+    // track all signin attempts
+    await trackAttemptHandler({
+        cacheKey: AUTH_CACHE_KEYS.SIGNIN_ATTEMPT(ip),
+        errorMessage: "Too many sign-in requests detected.",
+        maxAttempt: MAX_SIGNIN_ATTEMPT,
+        px: 6 * 60 * 60 * 1000
+    })
 
-    if (signinAttempts >= MAX_SIGNIN_ATTEMPT) {
-        return tooManyAttemptHandler({ cacheKey: signinAttemptsCacheKey, message: "Too many sign-in requests detected." });
-    }
-
-    signinAttempts++;
-    await setCache(signinAttemptsCacheKey, signinAttempts, { PX: 6 * 60 * 60 * 1000 });
-
-
-    // get and check email signin attempt 
-    const emailSigninAttemptsCacheKey = AUTH_CACHE_KEYS.EMAIL_SIGNIN_ATTEMPT(email, ip);
-    let attempt = Number(await getCache(emailSigninAttemptsCacheKey) || 0);
-
-    if (attempt >= MAX_EMAIL_SIGNIN_ATTEMPT) {
-        return tooManyAttemptHandler({ cacheKey: emailSigninAttemptsCacheKey, message: "Too many sign-in attempts for this account." });
-    }
+    // track signin attempts
+    const signinAttempt = await trackAttemptHandler({
+        cacheKey: AUTH_CACHE_KEYS.EMAIL_SIGNIN_ATTEMPT(email, ip),
+        errorMessage: "Too many sign-in attempts for this account.",
+        maxAttempt: MAX_EMAIL_SIGNIN_ATTEMPT,
+        px: 6 * 60 * 60 * 1000
+    })
 
     // check is user exist
     const currentUser = await User.findOne({ email }).select("+password").lean();
 
     if (!currentUser) {
         return failedAttemptHandler({
-            cacheKey: emailSigninAttemptsCacheKey,
             MAX_ATTEMPT: MAX_EMAIL_SIGNIN_ATTEMPT,
             message: "Email or Password is wrong",
-            attempt
+            attempt: signinAttempt
         })
     }
 
     if (!currentUser.password) {
         return failedAttemptHandler({
-            cacheKey: emailSigninAttemptsCacheKey,
             MAX_ATTEMPT: MAX_EMAIL_SIGNIN_ATTEMPT,
             message: "Unable to sign in with email and password. Please try another sign-in method.",
-            attempt,
+            attempt: signinAttempt
         })
     }
 
@@ -88,15 +83,11 @@ export const signIn = async ({ email, password, ip, userAgent, deviceId }: Signi
 
     if (!isPasswordValid) {
         return failedAttemptHandler({
-            cacheKey: emailSigninAttemptsCacheKey,
             MAX_ATTEMPT: MAX_EMAIL_SIGNIN_ATTEMPT,
             message: "Email or Password is wrong",
-            attempt
+            attempt : signinAttempt
         })
     }
-
-    // delete attempt cache
-    await delCache(emailSigninAttemptsCacheKey);
 
     // update session or request verification
     const sessionId = await updateExistsSession(deviceId, userAgent, currentUser._id);
@@ -108,7 +99,8 @@ export const signIn = async ({ email, password, ip, userAgent, deviceId }: Signi
         await createAndSendOTP(currentUser.email, OTP_CHANNELS.EMAIL, {
             purpose: OTP_PURPOSES.NEW_DEVICE_LOGIN,
             userAgent,
-            target: verificationData.challengeId
+            target: verificationData.challengeId,
+            ip
         });
 
         return {
@@ -128,15 +120,13 @@ export const signIn = async ({ email, password, ip, userAgent, deviceId }: Signi
 }
 
 export const signUp = async ({ dateOfBirth, deviceId, email, ip, password, userAgent }: SignupData): Promise<AuthToken> => {
-    const MAX_SIGNUP_COUNT = 2;
-
-    // get and check signup count
-    const cacheKey = AUTH_CACHE_KEYS.SIGNUP_COUNT(ip);
-    let count = Number(await getCache(cacheKey)) | 0;
-
-    if (count >= MAX_SIGNUP_COUNT) {
-        return tooManyAttemptHandler({ cacheKey, message: "You have create too many account." });
-    }
+    // track signup count
+    trackAttemptHandler({
+        cacheKey : AUTH_CACHE_KEYS.SIGNUP_COUNT(ip),
+        errorMessage : "You have create too many account.",
+        maxAttempt : 6,
+        px : oneDayAge * 3
+    })
 
     // check is email already used
     const user = await User.findOne({ email }).lean();
@@ -158,11 +148,7 @@ export const signUp = async ({ dateOfBirth, deviceId, email, ip, password, userA
     const token = await createAuthToken(sessionId, currentUser._id.toString());
 
     // send verification email
-    await createAndSendOTP(email, OTP_CHANNELS.EMAIL, { purpose: OTP_PURPOSES.VERIFY_EMAIL, target: email });
-
-    // increate signup count
-    count++;
-    await setCache(cacheKey, count, { PX: oneDayAge * 3 });
+    await createAndSendOTP(email, OTP_CHANNELS.EMAIL, { purpose: OTP_PURPOSES.VERIFY_EMAIL, target: email, ip });
 
     return token;
 }
@@ -262,7 +248,7 @@ export const logout = async (refreshToken: string) => {
     return result;
 };
 
-export const sendEmailVerification = async (currentUserId: string) => {
+export const sendEmailVerification = async (currentUserId: string, ip: string) => {
     const user = await User.findById(currentUserId).select("email emailVerifiedAt").lean();
 
     if (!user) {
@@ -274,7 +260,7 @@ export const sendEmailVerification = async (currentUserId: string) => {
     }
 
     // send otp to email
-    await createAndSendOTP(user.email, OTP_CHANNELS.EMAIL, { purpose: OTP_PURPOSES.VERIFY_EMAIL, target: user.email });
+    await createAndSendOTP(user.email, OTP_CHANNELS.EMAIL, { purpose: OTP_PURPOSES.VERIFY_EMAIL, target: user.email, ip });
 }
 
 export const verifyEmail = async (currentUserId: string, code: null | undefined | string) => {
@@ -303,7 +289,7 @@ export const verifyEmail = async (currentUserId: string, code: null | undefined 
     await User.updateOne({ _id: currentUserId }, { emailVerifiedAt: new Date() });
 }
 
-export const resendSessionVerification = async (verificationChallengeId: string, userAgent: string | null | undefined) => {
+export const resendSessionVerification = async (verificationChallengeId: string, userAgent: string | null | undefined, ip: string) => {
     const verificationChallenge = await VerificationChallenge.findById(verificationChallengeId).populate<{ user: { email: string } }>("user", "email");
 
     if (
@@ -322,18 +308,24 @@ export const resendSessionVerification = async (verificationChallengeId: string,
         purpose: OTP_PURPOSES.NEW_DEVICE_LOGIN,
         userAgent,
         target: verificationChallenge._id.toString(),
+        ip,
     })
 }
 
-export const verifySession = async (verificationChallengeId: string, code: string, deviceId: string, userAgent: string | null): Promise<AuthToken> => {
+export const verifySession = async (verificationChallengeId: string, code: string, deviceId: string, ip: string, userAgent: string | null): Promise<AuthToken> => {
     let token;
     const session = await mongoose.startSession()
 
     try {
         await session.withTransaction(async () => {
             // get and validate verification challenge
-            const verificationChallenge = await VerificationChallenge.findById(verificationChallengeId).session(session);
-    
+            const verificationChallenge = await VerificationChallenge.findById(verificationChallengeId).populate<{
+                user: {
+                    _id: Types.ObjectId,
+                    email: string
+                }
+            }>("user", "email").session(session);
+
             if (
                 !verificationChallenge ||
                 verificationChallenge.status !== VERIFICATION_CHALLENGE_STATUS.PENDING ||
@@ -345,19 +337,24 @@ export const verifySession = async (verificationChallengeId: string, code: strin
                     "Invalid or expired verification challenge"
                 );
             }
-    
+
             // validate otp
             await verifyOTP(verificationChallengeId, code, OTP_PURPOSES.NEW_DEVICE_LOGIN, session);
-    
+
             // validated
-            const sessionId = await createSession(deviceId, userAgent, verificationChallenge.user);
-            token = await createAuthToken(sessionId, verificationChallenge.user.toString());
-        })    
+            const sessionId = await createSession(deviceId, userAgent, verificationChallenge.user._id);
+            token = await createAuthToken(sessionId, verificationChallenge.user._id.toString());
+
+            // clear signin attempt
+            const emailSigninAttemptsCacheKey = AUTH_CACHE_KEYS.EMAIL_SIGNIN_ATTEMPT(verificationChallenge.user.email, ip);
+
+            await delCache(emailSigninAttemptsCacheKey);
+        })
     } finally {
         await session.endSession();
     }
 
-    if(!token) {
+    if (!token) {
         throw new AppError(500, ERROR_RESPONSE_CODE.internalServerError, "Something went wrong")
     }
 

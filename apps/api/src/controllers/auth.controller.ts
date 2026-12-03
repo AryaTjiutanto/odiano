@@ -143,13 +143,14 @@ export const googleAuth = async (req: Request, res: Response, next: NextFunction
 
 export const resendEmailVerification = async (req: Request, res: Response, next: NextFunction) => {
     const currentUserId = req.userId;
+    const ip = req?.ip || "anonymous"
 
     try {
         if (!currentUserId) {
             throw new UnauthorizedError();
         }
 
-        await authServices.sendEmailVerification(currentUserId);
+        await authServices.sendEmailVerification(currentUserId, ip);
 
         res.status(200).json(successResponseData(SUCCESS_RESPONSE_CODE.success, "success"));
     } catch (err) {
@@ -178,12 +179,13 @@ export const resendSessionVerification = async (req: Request, res: Response, nex
     try {
         const userAgent = req.headers["user-agent"] || null;
         const verificationChallengeId = req.verificationChallengeId;
+        const ip = req?.ip || "anonymous"
 
         if (!verificationChallengeId) {
             throw new AppError(403, ERROR_RESPONSE_CODE.noRequestVerificationToken, "forbidden");
         }
 
-        await authServices.resendSessionVerification(verificationChallengeId, userAgent);
+        await authServices.resendSessionVerification(verificationChallengeId, userAgent, ip);
 
         res.status(201).json(successResponseData(SUCCESS_RESPONSE_CODE.created, "Success"));
     } catch (err) {
@@ -196,12 +198,13 @@ export const verifySession = async (req: Request, res: Response, next: NextFunct
         const verificationChallengeId = req.verificationChallengeId;
         const { code, deviceId } = req.body;
         const userAgent = req.headers["user-agent"] || null;
+        const ip = req?.ip || "anonymous"
 
         if (!verificationChallengeId) {
             throw new AppError(403, ERROR_RESPONSE_CODE.noRequestVerificationToken, "Something is missing");
         }
 
-        const data = await authServices.verifySession(verificationChallengeId, code, deviceId, userAgent);
+        const data = await authServices.verifySession(verificationChallengeId, code, deviceId, ip, userAgent);
 
         res.cookie(COOKIE_VALUES.REFRESH_TOKEN, data.refresh_token, authCookieOptions());
         res.status(200).json(successResponseData<VerificationResponse<AuthenticationResponse>>(SUCCESS_RESPONSE_CODE.success, "Login successfully", {

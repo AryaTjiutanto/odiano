@@ -1,4 +1,4 @@
-import { AUTH_CACHE_KEYS, AUTH_TOKEN, ERROR_RESPONSE_CODE, SESSION_STATUS, SessionCache, SessionsDTO, SessionStatus } from "@odiano/shared";
+import { AUTH_TOKEN, ERROR_RESPONSE_CODE, SESSION_STATUS, SessionCache, SessionsDTO, SessionStatus } from "@odiano/shared";
 import { Session } from "../models/session.model.js";
 import { ClientSession, Types } from "mongoose";
 import { AppError } from "../errors/appError.error.js";
@@ -7,6 +7,7 @@ import { Response } from "express";
 import { RefreshToken } from "../models/refreshToken.model.js";
 import { authCookieOptions } from "../libs/auth/auth.cookie.js";
 import addTimeToCurrentDate from "../utils/addTimeToCurrentDate.js";
+import { AUTH_CACHE_KEYS } from "../consts/cache/auth.const.js";
 
 export const updateExistsSession = async (deviceId: string, userAgent: string | null, userId: Types.ObjectId): Promise<Types.ObjectId | null> => {
     const session = await Session.findOneAndUpdate({

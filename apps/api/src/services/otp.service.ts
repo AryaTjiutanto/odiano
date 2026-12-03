@@ -1,4 +1,4 @@
-import { AUTH_CACHE_KEYS, DEFAULT_OTP_EXPIRES_TIME, ERROR_RESPONSE_CODE, OTP_PURPOSES, OtpChannels, OtpPurposes } from "@odiano/shared";
+import { DEFAULT_OTP_EXPIRES_TIME, ERROR_RESPONSE_CODE, OTP_PURPOSES, OtpChannels, OtpPurposes } from "@odiano/shared";
 import OTP from "../models/otp.model.js";
 import { customAlphabet } from "nanoid";
 import { render } from "@react-email/components";
@@ -12,33 +12,31 @@ import VerifyEmail from "../emails/verifyEmail.js";
 import NewDeviceLoginEmail from "../emails/NewDeviceLogin.js";
 import { getSessionDevice } from "../utils/userAgent.util.js";
 import { ClientSession } from "mongoose";
+import { AUTH_CACHE_KEYS } from "../consts/cache/auth.const.js";
+import { trackAttemptHandler } from "../helpers/attempts/trackAttemptHandler.helper.js";
+import { VERIFICATION_CACHE_KEY } from "../consts/cache/verificationChallenge.const.js";
 
 type VerifyEmailData = {
-    purpose : typeof OTP_PURPOSES.VERIFY_EMAIL,
+    purpose: typeof OTP_PURPOSES.VERIFY_EMAIL,
 }
 
 type NewDeviceLoginData = {
-    purpose : typeof OTP_PURPOSES.NEW_DEVICE_LOGIN,
-    userAgent : string | undefined | null,
+    purpose: typeof OTP_PURPOSES.NEW_DEVICE_LOGIN,
+    userAgent: string | undefined | null,
 }
 
 type Data = (VerifyEmailData | NewDeviceLoginData) & {
-    target : string
+    target: string,
+    ip: string,
 };
 
-export const createAndSendOTP = async (email:string, channel: OtpChannels, data : Data) => {
-    // check send email verification attempt
-    const sendEmailVerificationCacheKey = AUTH_CACHE_KEYS.SEND_OTP(data.target);
-
-    const emailVerificationAttempt = parseInt(await getCache(sendEmailVerificationCacheKey) || "0");
-
-    if (emailVerificationAttempt >= 3) {
-        throw new AppError(
-            429,
-            ERROR_RESPONSE_CODE.tooManyRequests,
-            "You've reached the maximum number of OTP resend requests."
-        );
-    }
+export const createAndSendOTP = async (email: string, channel: OtpChannels, data: Data) => {
+    // track otp attempt
+    trackAttemptHandler({
+        cacheKey : AUTH_CACHE_KEYS.SEND_OTP(data.target, data.ip),
+        errorMessage : "You've reached the maximum number of OTP resend requests.",
+        maxAttempt : 3,
+    })
 
     // create and send otp
     const code = String(customAlphabet("0123456789", 6)());
@@ -48,8 +46,8 @@ export const createAndSendOTP = async (email:string, channel: OtpChannels, data 
         code,
         attempt: 0,
         channel,
-        purpose : data.purpose,
-        target : data.target,
+        purpose: data.purpose,
+        target: data.target,
     }]);
 
 
@@ -68,8 +66,8 @@ export const createAndSendOTP = async (email:string, channel: OtpChannels, data 
 
             content = await render(React.createElement(NewDeviceLoginEmail, {
                 code,
-                os : device?.os,
-                browser : device?.browser,
+                os: device?.os,
+                browser: device?.browser,
                 expiresIn: 10 * 60,
             }));
 
@@ -81,12 +79,15 @@ export const createAndSendOTP = async (email:string, channel: OtpChannels, data 
         email: email,
         content,
     })
-
-    // increase send email verification attempt
-    await setCache(sendEmailVerificationCacheKey, emailVerificationAttempt + 1, { PX: 1 * 24 * 60 * 60 * 1000 });
 }
 
 export const verifyOTP = async (target: string, code: string, purpose: OtpPurposes, session?: ClientSession) => {
+    // track verification attempt
+    trackAttemptHandler({
+        cacheKey : VERIFICATION_CACHE_KEY.VERIFICATION_ATTEMPT(target),
+    })
+
+    // verify
     const otp = await OTP.findOne({ target, purpose }).sort({ createdAt: -1 }).select("_id +code expiresAt attempt").session(session ?? null);
 
     if (!otp) {
