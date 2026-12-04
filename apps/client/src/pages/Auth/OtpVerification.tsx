@@ -1,34 +1,41 @@
+
 import { useState } from "react";
 import connectLogo from "../../assets/img/logo/odiano.svg";
 import CustomOTPInput from "../../components/input/CustomOTPInput";
-import { useAppDispatch, useAppSelector } from "../../hooks/useRedux";
-import { handleApiErrorNotification } from "../../helpers/errors/apiError.helper";
+import { useAppSelector } from "../../hooks/useRedux";
+import { getApiError } from "../../helpers/errors/apiError.helper";
 import DotsLoader from "../../components/loader/DotsLoader";
 import { notify } from "../../helpers/notification/notify.helper";
-import { api } from "../../libs/api";
-import type { SuccessResponseData } from "@odiano/shared";
-import { useNavigate } from "react-router-dom";
-import { setEmailVerified } from "../../features/auth/auth.slice";
 import SEO from "../../components/seo/SEO";
+import type { ErrorData } from "../../types/error.type";
+import ErrorAlert from "../../components/error/ErrorAlert";
+import { useNavigate } from "react-router-dom";
 
-const EmailVerification = () => {
-    const navigate = useNavigate();
-    const dispatch = useAppDispatch();
-    
+type Props = {
+    shortDescription?: string,
+    verificationService: (value: string) => Promise<void>,
+    resendService: () => Promise<void>,
+    navigateTo? : string,
+}
+
+const OtpVerification = ({ shortDescription, verificationService, resendService, navigateTo }: Props) => {
     const userData = useAppSelector((state) => state.auth.user);
     const [isResending, setIsResending] = useState<boolean>(false);
+    const [errorData, setErrorData] = useState<ErrorData | null>(null);
+    const navigate = useNavigate();
 
     const handleResendOTP = async () => {
-        if(isResending) return;
+        if (isResending) return;
 
         try {
             setIsResending(true);
 
-            await api.post("/auth/email-verification/resend");
+            await resendService();
 
+            setErrorData(null);
             notify.info({ title: "OTP sent", description: "Please check your email for the OTP." });
         } catch (err: unknown) {
-            handleApiErrorNotification(err);
+            setErrorData(getApiError(err));
         } finally {
             setIsResending(false);
         }
@@ -37,22 +44,20 @@ const EmailVerification = () => {
     // verify otp
     const [isLoading, setIsloading] = useState<boolean>(false);
 
-    const handleVerifyOTP = async (value : string) => {
+    const handleVerifyOTP = async (value: string) => {
         if (value.length < 6 || isLoading) return;
 
         setIsloading(true);
 
         try {
-            const response = await api.post<SuccessResponseData>("/auth/email-verification/verify", {
-                code: value,
-            });
+            setErrorData(null);
+            await verificationService(value);
 
-            if(response.data.success) {
-                dispatch(setEmailVerified(true));
-                navigate("/onboarding");
+            if(navigateTo) {
+                return navigate("/onboarding");
             }
-        } catch (err : unknown) {
-            handleApiErrorNotification(err);
+        } catch (err: unknown) {
+            setErrorData(getApiError(err));
         } finally {
             setIsloading(false);
         }
@@ -60,7 +65,7 @@ const EmailVerification = () => {
 
     // handle otp input
     const [otp, setOTP] = useState<string>("");
-    
+
     const handleOTPChange = (value: string) => {
         if (value.length <= 6) {
             setOTP(value);
@@ -73,17 +78,29 @@ const EmailVerification = () => {
 
     return (
         <>
-            <SEO title="Verify your email"/>
+            <SEO title="Verify" />
 
             <div className="w-screen h-screen grid place-content-center p-7 sm:p-0">
                 <div className="flex flex-col items-center justify-center text-center">
                     <img src={connectLogo} />
                     <h1 className="mt-7 text-3xl font-bold">Please Check your email</h1>
+
                     <p className="text-base mt-3 text-neutral-400">
-                        We have sent an OTP to <b className="text-neutral-200">{userData?.email}</b>
+                        {
+                            shortDescription ?
+                                shortDescription :
+                                <>
+                                    We have sent an OTP to <b className="text-neutral-200">{userData?.email}</b>
+                                </>
+                        }
                     </p>
 
-                    <div className="mt-7">
+                    {
+                        errorData &&
+                        <ErrorAlert error={errorData} />
+                    }
+
+                    <div className="mt-4">
                         <CustomOTPInput isLoading={(isLoading || isResending)} setValue={handleOTPChange} value={otp} />
                     </div>
 
@@ -105,4 +122,4 @@ const EmailVerification = () => {
     )
 }
 
-export default EmailVerification;
+export default OtpVerification;

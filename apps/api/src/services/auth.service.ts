@@ -48,7 +48,7 @@ export const signIn = async ({ email, password, ip, userAgent, deviceId }: Signi
         cacheKey: AUTH_CACHE_KEYS.SIGNIN_ATTEMPT(ip),
         errorMessage: "Too many sign-in requests detected.",
         maxAttempt: MAX_SIGNIN_ATTEMPT,
-        px: 6 * 60 * 60 * 1000
+        px: 12 * 60 * 60 * 1000
     })
 
     // track signin attempts
@@ -56,7 +56,7 @@ export const signIn = async ({ email, password, ip, userAgent, deviceId }: Signi
         cacheKey: AUTH_CACHE_KEYS.EMAIL_SIGNIN_ATTEMPT(email, ip),
         errorMessage: "Too many sign-in attempts for this account.",
         maxAttempt: MAX_EMAIL_SIGNIN_ATTEMPT,
-        px: 6 * 60 * 60 * 1000
+        px: 12 * 60 * 60 * 1000
     })
 
     // check is user exist

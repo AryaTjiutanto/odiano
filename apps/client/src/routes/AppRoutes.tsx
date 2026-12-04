@@ -5,7 +5,6 @@ import AuthLayout from "../layouts/AuthLayout";
 import Signin from "../pages/Auth/Signin";
 import Signup from "../pages/Auth/Signup";
 import RequireUnVerify from "../guard/RequireUnVerify";
-import EmailVerification from "../pages/Auth/EmailVerification";
 import RequireUnOnboarded from "../guard/RequireUnOnboarded";
 import OnBoarding from "../pages/OnBoarding";
 import RequireRoleGuard from "../guard/RequireRoleGuard";
@@ -14,8 +13,10 @@ import DashboardLayout from "../layouts/DashboardLayout";
 import HomeAdminDashboard from "../pages/admin/Dashboard/Home";
 import StackRoutes from "./StackRoutes";
 import SocialWrapper from "../layouts/SocialWrapper";
-import SessionVerification from "../pages/Auth/SessionVerification";
 import RequireUnverifiedSession from "../guard/RequireUnverifiedSession";
+import OtpVerification from "../pages/Auth/OtpVerification";
+import { resendSessionVerification, verifySession } from "../services/session.service";
+import { resendEmailVerificationOTP, verifyEmail } from "../services/auth.service";
 
 const AppRoutes = () => {
     return (
@@ -31,12 +32,12 @@ const AppRoutes = () => {
 
                 {/* email verification */}
                 <Route element={<RequireUnVerify />}>
-                    <Route path='/email/verify' element={<EmailVerification />} />
+                    <Route path='/email/verify' element={<OtpVerification resendService={resendEmailVerificationOTP} verificationService={verifyEmail} navigateTo="/onboarding"/>} />
                 </Route>
 
                 {/* session verification */}
                 <Route element={<RequireUnverifiedSession />}>
-                    <Route path='/verify' element={<SessionVerification />} />
+                    <Route path='/verify' element={<OtpVerification resendService={resendSessionVerification} verificationService={verifySession} shortDescription="We have sent an OTP to your email"/>} />
                 </Route>
 
                 {/* onboarding */}

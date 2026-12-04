@@ -5,6 +5,7 @@ import { store } from "../app/store";
 import { setCredentials } from "../features/auth/auth.slice";
 import { getDeviceId } from "../helpers/deviceId";
 import { removeRequireVerification } from "../helpers/verificationChallenge.helper";
+import { initializeAuth } from "../features/auth/auth.thunk";
 
 export const getActiveSessions = async (): Promise<SessionsDTO> => {
     const response = await api.get<SuccessResponseData<SessionsDTO>>("/session/active");
@@ -29,14 +30,14 @@ export const resendSessionVerification = async () => {
         throw new Error("Require request verification token");
     }
 
-    await api.post("/auth/session-verification/resend", {
+    await api.post("/auth/session-verification/resend", {}, {
         headers: {
             [REQUEST_HEADERS.REQUEST_VERIFICATION_TOKEN]: token,
         }
     });
 }
 
-export const verifySessionVerification = async (code: string) => {
+export const verifySession = async (code: string) => {
     const token = store.getState().auth.requestVerificationToken;
 
     if (!token) {
@@ -62,4 +63,5 @@ export const verifySessionVerification = async (code: string) => {
 
     removeRequireVerification();
     store.dispatch(setCredentials(response.data.data?.access_token));
+    store.dispatch(initializeAuth());
 }

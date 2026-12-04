@@ -4,15 +4,18 @@ import { useForm, type SubmitHandler } from "react-hook-form";
 import { authenticateUserSchema, type AuthenticateUserSchema } from "@odiano/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import DotsLoader from "../../components/loader/DotsLoader";
-import { handleApiErrorNotification } from "../../helpers/errors/apiError.helper";
 import GoogleLoginButton from "../../components/auth/GoogleLoginButton";
 import SEO from "../../components/seo/SEO";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { getDeviceId } from "../../helpers/deviceId";
 import { signin } from "../../services/auth.service";
+import ErrorAlert from "../../components/error/ErrorAlert";
+import { getApiError } from "../../helpers/errors/apiError.helper";
+import type { ErrorData } from "../../types/error.type";
 
 const Signin = () => {
     const navigate = useNavigate();
+    const [errorData, setErrorData] = useState<ErrorData | null>(null);
 
     const {
         register,
@@ -33,13 +36,11 @@ const Signin = () => {
         try {
             const responseData = await signin(data);
 
-            if(responseData.requireVerification) {
+            if (responseData.requireVerification) {
                 navigate("/verify");
             }
         } catch (err: unknown) {
-            handleApiErrorNotification<AuthenticateUserSchema>(err, {
-                setValidationError: setError
-            });
+            setErrorData(getApiError(err, {setValidationError : setError}));
         }
     }
 
@@ -65,6 +66,13 @@ const Signin = () => {
                                 {/* sign in */}
                                 <form className="w-full" onSubmit={handleSubmit(onSubmit)}>
                                     <h2 className="">Sign in to your account</h2>
+
+                                    {
+                                        errorData &&
+                                        <ErrorAlert error={errorData}/>
+                                    }
+
+
                                     <div className="mt-5 space-y-5">
                                         <div className="w-full space-y-1">
                                             <input {...register("email")} className="w-full h-12 border border-neutral-200 rounded-sm placeholder:text-neutral-400 px-3 pl-6 text-sm" placeholder="youremail@gmail.com"></input>
@@ -82,6 +90,7 @@ const Signin = () => {
                                                 )
                                             }
                                         </div>
+
                                         <div className="space-y-1">
                                             <button className="w-full h-12 bg-white hover:bg-neutral-200 text-neutral-800 rounded-lg duration-150 cursor-pointer grid place-content-center" disabled={isSubmitting}>
                                                 {
