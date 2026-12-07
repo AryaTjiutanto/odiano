@@ -1,24 +1,25 @@
 const mainKey = "user";
 
 export const userKeys = {
-    all: [mainKey],
-    profile: (username?: string) => [mainKey, "profile", username],
+    profile: (id?: string) => [mainKey, id, "profile"],
     checkUsername: (username: string) => [mainKey, "check", username],
-    isFollowing: (id: string) => [mainKey, 'is-following', id],
+    isFollowing: (currentId : string, targetId: string) => [mainKey, currentId, 'is-following', targetId],
 
     sidebarSuggestions: [mainKey, "suggestions", "sidebar"],
     exploreSuggestions: [mainKey, "suggestions", "explore"],
 
-    mutuals: (id: string | undefined | null) => {
-        if (!id) return [mainKey, "mutuals"];
+    // mutuals: (id: string | undefined | null) => {
+    //     if (!id) return [mainKey, "mutuals"];
 
-        return [mainKey, id, "mutuals"]
-    },
+    //     return [mainKey, id, "mutuals"]
+    // },
 
     // following
-    userFollowing: (id: string) => [mainKey, id, "following"],
-    userFollowers: (id: string) => [mainKey, id, "followers"],
+    currentUserFollowing : (currentUserId : string) => [mainKey, currentUserId, 'following'],
+
+    userFollowing: (currentId : string, targetId: string) => [mainKey, currentId , "target", targetId, "following"],
+    userFollowers: (currentId : string, targetId: string) => [mainKey, currentId , "target", targetId, "followers"],
 
     // settings
-    securitySettings : [mainKey, "settings", "security"]
+    securitySettings : (id : string) => [mainKey, id, "settings", "security"]
 }

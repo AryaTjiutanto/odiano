@@ -148,7 +148,7 @@ const UserFollowListModal = () => {
                                                 }
                                             </div>
 
-                                            <InfiniteScrollSentinel hasNextPage={page.hasNextPage} fetchNextPage={userFollowListQuery.fetchNextPage} isFetchingNextPage={userFollowListQuery.isFetchingNextPage} />
+                                            <InfiniteScrollSentinel hasNextPage={page.hasNextPage || false} fetchNextPage={userFollowListQuery.fetchNextPage} isFetchingNextPage={userFollowListQuery.isFetchingNextPage} />
                                         </div>
                                     ))
                                         :
