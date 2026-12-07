@@ -1,9 +1,11 @@
+import { store } from "../app/store";
+
 const mainKey = "user";
 
 export const userKeys = {
-    profile: (id?: string) => [mainKey, id, "profile"],
+    profile: (username: string | undefined | null) : string[] => [mainKey, username ?? "anonymous", "profile"],
     checkUsername: (username: string) => [mainKey, "check", username],
-    isFollowing: (currentId : string, targetId: string) => [mainKey, currentId, 'is-following', targetId],
+    isFollowing: (targetId: string) : string[] => [mainKey, store.getState().auth.user?.id || "anonymous", 'is-following', targetId],
 
     sidebarSuggestions: [mainKey, "suggestions", "sidebar"],
     exploreSuggestions: [mainKey, "suggestions", "explore"],
@@ -15,11 +17,25 @@ export const userKeys = {
     // },
 
     // following
-    currentUserFollowing : (currentUserId : string) => [mainKey, currentUserId, 'following'],
+    userFollowing: (targetId?: string | null | undefined ) : string[] => {
+        const currentUserId = store.getState().auth.user?.id || "anonymous";
 
-    userFollowing: (currentId : string, targetId: string) => [mainKey, currentId , "target", targetId, "following"],
-    userFollowers: (currentId : string, targetId: string) => [mainKey, currentId , "target", targetId, "followers"],
+        if(targetId && targetId != currentUserId) {
+            return [mainKey, currentUserId, "target", targetId, "following"]
+        }
+
+        return [mainKey, currentUserId, "following"]
+    },
+    userFollowers: (targetId?: string | null | undefined) : string[] => {
+        const currentUserId = store.getState().auth.user?.id || "anonymous";
+
+        if(targetId && targetId != currentUserId) {
+            return [mainKey, currentUserId , "target", targetId, "followers"]
+        }
+        
+        return [mainKey, currentUserId, "followers"]
+    },
 
     // settings
-    securitySettings : (id : string) => [mainKey, id, "settings", "security"]
+    securitySettings : [mainKey, store.getState().auth.user?.id || "anonymous", "settings", "security"]
 }

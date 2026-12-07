@@ -39,15 +39,15 @@ const FollowingButton = ({ isFollowing, targetUserId, targetUsername, followList
         setQueryDataHandler<UserProfileDTO>(userKeys.profile(targetUsername), (oldData) => markProfileAsFollowed(oldData));
 
         // target user followers
-        queryClient.invalidateQueries({ queryKey: userKeys.userFollowers(currentUserData.id, targetUserId) });
+        queryClient.invalidateQueries({ queryKey: userKeys.userFollowers(targetUserId) });
 
         // current user follow list
         if (followListUserId !== currentUserData?.id) {
-            queryClient.invalidateQueries({ queryKey: userKeys.currentUserFollowing(currentUserData.id) });
+            queryClient.invalidateQueries({ queryKey: userKeys.userFollowing(currentUserData.id) });
         }
 
         // is following
-        setQueryDataHandler<IsFollowingData>(userKeys.isFollowing(currentUserData.id, targetUsername), (oldData) => ({
+        setQueryDataHandler<IsFollowingData>(userKeys.isFollowing(targetUsername), (oldData) => ({
             ...oldData,
             isFollowing: true,
         }));
@@ -55,8 +55,8 @@ const FollowingButton = ({ isFollowing, targetUserId, targetUsername, followList
 
         // user follow list
         if (followListUserId) {
-            setQueryDataHandler<InfiniteQueryUserSummaryDTO>(userKeys.userFollowing(currentUserData.id, followListUserId), (oldData) => markUserAsFollowedInInfiniteList(oldData, targetUserId));
-            setQueryDataHandler<InfiniteQueryUserSummaryDTO>(userKeys.userFollowers(currentUserData.id, followListUserId), (oldData) => markUserAsFollowedInInfiniteList(oldData, targetUserId));
+            setQueryDataHandler<InfiniteQueryUserSummaryDTO>(userKeys.userFollowing(followListUserId), (oldData) => markUserAsFollowedInInfiniteList(oldData, targetUserId));
+            setQueryDataHandler<InfiniteQueryUserSummaryDTO>(userKeys.userFollowers(followListUserId), (oldData) => markUserAsFollowedInInfiniteList(oldData, targetUserId));
         }
 
         // increase currentUser following count
@@ -77,15 +77,15 @@ const FollowingButton = ({ isFollowing, targetUserId, targetUsername, followList
         setQueryDataHandler<UserProfileDTO>(userKeys.profile(targetUsername), (oldData) => markProfileAsUnfollowed(oldData));
         
         // target user followers
-        queryClient.invalidateQueries({ queryKey: userKeys.userFollowers(currentUserData.id, targetUserId) });
+        queryClient.invalidateQueries({ queryKey: userKeys.userFollowers(targetUserId) });
 
         // current user follow list
         if (followListUserId !== currentUserData?.id) {
-            queryClient.invalidateQueries({ queryKey: userKeys.currentUserFollowing(currentUserData!.id) });
+            queryClient.invalidateQueries({ queryKey: userKeys.userFollowing(currentUserData!.id) });
         }
         
         // is following
-        setQueryDataHandler<IsFollowingData>(userKeys.isFollowing(currentUserData.id, targetUserId), (oldData) => ({
+        setQueryDataHandler<IsFollowingData>(userKeys.isFollowing(targetUserId), (oldData) => ({
             ...oldData,
             isFollowing: false,
         }));
@@ -93,13 +93,13 @@ const FollowingButton = ({ isFollowing, targetUserId, targetUsername, followList
 
         // user follow list
         if (followListUserId && followListUserId !== currentUserData?.id) {
-            setQueryDataHandler<InfiniteQueryUserSummaryDTO>(userKeys.userFollowing(currentUserData.id, followListUserId), (oldData) => markUserAsUnfollowedInInfiniteList(oldData, targetUserId));
-            setQueryDataHandler<InfiniteQueryUserSummaryDTO>(userKeys.userFollowers(currentUserData.id, followListUserId), (oldData) => markUserAsUnfollowedInInfiniteList(oldData, targetUserId));
+            setQueryDataHandler<InfiniteQueryUserSummaryDTO>(userKeys.userFollowing(followListUserId), (oldData) => markUserAsUnfollowedInInfiniteList(oldData, targetUserId));
+            setQueryDataHandler<InfiniteQueryUserSummaryDTO>(userKeys.userFollowers(followListUserId), (oldData) => markUserAsUnfollowedInInfiniteList(oldData, targetUserId));
             
         }
         
         if (followListUserId && followListUserId == currentUserData?.id) {
-            setQueryDataHandler<InfiniteQueryUserSummaryDTO>(userKeys.userFollowing(currentUserData.id, followListUserId), (oldData) => {
+            setQueryDataHandler<InfiniteQueryUserSummaryDTO>(userKeys.userFollowing(followListUserId), (oldData) => {
                 return {
                     ...oldData,
                     

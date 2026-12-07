@@ -27,7 +27,7 @@ const UserFollowListModal = () => {
         return getUserFollowing(targetUserId!, pageParam);
     };
 
-    const queryKey = selectedFollowListType == USER_FOLLOW_LIST_TYPE.FOLLOWERS ? userKeys.userFollowers(targetUserId!) : userKeys.userFollowing(targetUserId!);
+    const queryKey = selectedFollowListType == USER_FOLLOW_LIST_TYPE.FOLLOWERS ? userKeys.userFollowers(targetUserId) : userKeys.userFollowing(targetUserId);
 
     const userFollowListQuery = useInfiniteQuery({
         queryFn: getUserFollowList,
