@@ -30,6 +30,7 @@ type UserSchema = {
     followingCount : number,
     followerCount : number,
 
+    randomCookieId : string | null,
     settings : UserSettings,
 }
 
@@ -165,6 +166,11 @@ const userSchema = new mongoose.Schema<UserSchema>({
     totalPosts : {
         type : Number,
         default : 0,
+    },
+    randomCookieId : {
+        type : String,
+        required : false,
+        default : null,
     },
     settings : {
         type : userSettingsSchema,

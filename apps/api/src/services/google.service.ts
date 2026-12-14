@@ -26,6 +26,7 @@ export const authentication = async (credential: string, deviceId: string, userA
 
     // signin
     if (currentUser) {
+        // update - update session refresh token after create an auth token.
         const session = await updateOrCreateSession(deviceId, userAgent, currentUser._id);
         const token = await createAuthToken(session._id.toString(), currentUser._id.toString());
 

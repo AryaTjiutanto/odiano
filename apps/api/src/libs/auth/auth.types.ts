@@ -3,7 +3,6 @@ import { JwtPayload } from "jsonwebtoken"
 export type RefreshTokenPayload = {
     userId : string,
     sessionId : string,
-    tokenId : string,
 }
 
 export type AccessTokenPayload = {

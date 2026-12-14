@@ -3,7 +3,6 @@ import { AppError } from "../errors/appError.error.js";
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from "../libs/auth/auth.token.js";
 import { User } from "../models/user.model.js";
 import bcrypt from "bcrypt";
-import { RefreshToken } from "../models/refreshToken.model.js";
 import { nanoid } from "nanoid";
 import { UnauthorizedError } from "../errors/unauthorized.error.js";
 import { delCache } from "@odiano/redis";
@@ -91,6 +90,7 @@ export const signIn = async ({ email, password, ip, userAgent, deviceId }: Signi
 
     // update session or request verification
     const sessionId = await updateExistsSession(deviceId, userAgent, currentUser._id);
+    // update - search the trusted device
 
     // session unverified
     if (!sessionId) {
@@ -155,7 +155,7 @@ export const signUp = async ({ dateOfBirth, deviceId, email, ip, password, userA
 
 export const createAuthToken = async (sessionId: string, userId: string): Promise<AuthToken> => {
     const accessToken = generateAccessToken({ sessionId, userId });
-    const refreshToken = await createRefreshToken(sessionId, userId);
+    const refreshToken = generateRefreshToken({sessionId, userId});
 
     return {
         [AUTH_TOKEN.ACCESS]: accessToken,
@@ -185,37 +185,32 @@ export const me = async (userId: string): Promise<CurrentUserDTO> => {
     }
 }
 
-export const refresh = async (userId: string, tokenId: string, token: string, sessionId: string): Promise<AuthToken> => {
-    const refreshToken = await RefreshToken.findOne({ tokenId });
+export const refresh = async (userId: string, token: string, sessionId: string): Promise<AuthToken> => {
+    const session  = await Session.findById(sessionId).select("userId refreshToken").lean();
 
-    if (!refreshToken) {
+    if (!session) {
         throw new UnauthorizedError();
     }
 
-    const isTokenValid = await bcrypt.compare(token, refreshToken.tokenHash);
+    const isTokenValid = await bcrypt.compare(token, session.refreshToken);
 
     if (!isTokenValid) {
         throw new UnauthorizedError();
     }
 
-    if (Date.now() > refreshToken.expiresAt.getTime()) {
-        throw new AppError(401, ERROR_RESPONSE_CODE.unauthorized, "Token expired");
-    }
-
-    if (refreshToken.userId.toString() !== userId) {
+    if (session.userId.toString() !== userId) {
         throw new AppError(401, ERROR_RESPONSE_CODE.unauthorized, "Invalid owner token");
     }
 
     const newAccessToken = generateAccessToken({ userId, sessionId });
-    const newRefreshToken = await createRefreshToken(sessionId, userId);
-
-    await refreshToken.deleteOne();
+    const newRefreshToken = generateRefreshToken({sessionId, userId});
 
     // update session last login
     await Session.findOneAndUpdate({
         _id: sessionId
     }, {
         $set: {
+            refreshToken : newRefreshToken,
             lastLogin: new Date()
         }
     })
@@ -226,24 +221,10 @@ export const refresh = async (userId: string, tokenId: string, token: string, se
     }
 }
 
-export const createRefreshToken = async (sessionId: string, userId: string) => {
-    const tokenId = nanoid(12);
-    const refreshToken = generateRefreshToken({ sessionId, userId, tokenId });
-
-    await RefreshToken.create({
-        tokenHash: refreshToken,
-        tokenId,
-        userId: userId,
-        sessionId,
-        expiresAt: new Date(Date.now() + oneDayAge * 30)
-    })
-
-    return refreshToken;
-}
-
 export const logout = async (refreshToken: string) => {
     const decoded = verifyRefreshToken(refreshToken);
-    const result = await RefreshToken.deleteOne({ tokenId: decoded.tokenId });
+
+    const result = await Session.deleteOne({_id : decoded.sessionId});
 
     return result;
 };

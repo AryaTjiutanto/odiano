@@ -94,7 +94,7 @@ export const refresh = async (req: Request, res: Response, next: NextFunction) =
             throw new AppError(401, ERROR_RESPONSE_CODE.unauthorized, "Unauthorized")
         }
 
-        const authData = await authServices.refresh(userId, tokenId, refreshToken, sessionId);
+        const authData = await authServices.refresh(userId, refreshToken, sessionId);
 
         res.cookie(COOKIE_VALUES.REFRESH_TOKEN, authData.refresh_token, authCookieOptions());
 
