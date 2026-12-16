@@ -1,4 +1,4 @@
-import { AUTH_TOKEN, AuthToken, CurrentUserDTO, ERROR_RESPONSE_CODE, OTP_CHANNELS, OTP_PURPOSES, ROLES } from "@odiano/shared";
+import { AUTH_TOKEN, AuthTokens, CurrentUserDTO, ERROR_RESPONSE_CODE, OTP_CHANNELS, OTP_PURPOSES, ROLES, TRUSTED_DEVICE_TOKEN } from "@odiano/shared";
 import { AppError } from "../errors/appError.error.js";
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from "../libs/auth/auth.token.js";
 import { User } from "../models/user.model.js";
@@ -8,9 +8,9 @@ import { UnauthorizedError } from "../errors/unauthorized.error.js";
 import { delCache } from "@odiano/redis";
 import { failedAttemptHandler } from "../helpers/attempts/failedAttemptHandler.helper.js";
 import { createAndSendOTP, verifyOTP } from "./otp.service.js";
-import { createSession, updateExistsSession } from "./session.service.js";
+import { createAuthSession, createSession } from "./session.service.js";
 import { Session } from "../models/session.model.js";
-import { SigninResult } from "../types/auth.type.js";
+import { AuthResult, SigninResult } from "../types/auth.type.js";
 import { createRequestVerificationToken } from "./verification.service.js";
 import VerificationChallenge from "../models/verificationChallenge.model.js";
 import { VERIFICATION_CHALLENGE_STATUS } from "../consts/verificationChallenge.const.js";
@@ -18,6 +18,8 @@ import { generateRequestVerificationToken } from "../libs/request-verification/v
 import mongoose, { Types } from "mongoose";
 import { AUTH_CACHE_KEYS } from "../consts/cache/auth.const.js";
 import { trackAttemptHandler } from "../helpers/attempts/trackAttemptHandler.helper.js";
+import { createTrustedDevice, verifyTrustedDevice } from "./trustedDevice.service.js";
+import crypto from "node:crypto";
 
 const oneDayAge = 1 * 24 * 60 * 60 * 1000;
 
@@ -26,7 +28,7 @@ type SigninData = {
     password: string,
     ip: string,
     userAgent: string | null,
-    deviceId: string
+    cookies : Record<string, string>
 }
 
 type SignupData = {
@@ -34,11 +36,10 @@ type SignupData = {
     email: string,
     password: string,
     ip: string,
-    deviceId: string,
     userAgent: string | null,
 }
 
-export const signIn = async ({ email, password, ip, userAgent, deviceId }: SigninData): Promise<SigninResult> => {
+export const signIn = async ({ email, password, ip, userAgent, cookies }: SigninData): Promise<SigninResult> => {
     const MAX_EMAIL_SIGNIN_ATTEMPT = 3;
     const MAX_SIGNIN_ATTEMPT = MAX_EMAIL_SIGNIN_ATTEMPT * 6;
 
@@ -59,7 +60,7 @@ export const signIn = async ({ email, password, ip, userAgent, deviceId }: Signi
     })
 
     // check is user exist
-    const currentUser = await User.findOne({ email }).select("+password").lean();
+    const currentUser = await User.findOne({ email }).select("+password cookieId").lean();
 
     if (!currentUser) {
         return failedAttemptHandler({
@@ -88,12 +89,19 @@ export const signIn = async ({ email, password, ip, userAgent, deviceId }: Signi
         })
     }
 
-    // update session or request verification
-    const sessionId = await updateExistsSession(deviceId, userAgent, currentUser._id);
-    // update - search the trusted device
+    // check and verify trusted device token
+    let trustedDeviceId : string | null = null;
 
-    // session unverified
-    if (!sessionId) {
+    if(currentUser.cookieId) {
+        try {
+            trustedDeviceId = (await verifyTrustedDevice(cookies, currentUser.cookieId)).id;
+        } catch {
+            trustedDeviceId = null;
+        }
+    }
+
+    // handle untrusted device
+    if (!trustedDeviceId) {
         const verificationData = await createRequestVerificationToken(currentUser._id.toString());
 
         await createAndSendOTP(currentUser.email, OTP_CHANNELS.EMAIL, {
@@ -110,8 +118,12 @@ export const signIn = async ({ email, password, ip, userAgent, deviceId }: Signi
         }
     }
 
-    // session verified
-    const token = await createAuthToken(sessionId.toString(), currentUser._id.toString());
+    // handle trusted device
+    const token = await createAuthSession({
+        userId : currentUser._id.toString(),
+        trustedDeviceId,
+        userAgent
+    });
 
     return {
         requireVerification: false,
@@ -119,7 +131,7 @@ export const signIn = async ({ email, password, ip, userAgent, deviceId }: Signi
     };
 }
 
-export const signUp = async ({ dateOfBirth, deviceId, email, ip, password, userAgent }: SignupData): Promise<AuthToken> => {
+export const signUp = async ({ dateOfBirth, email, ip, password, userAgent }: SignupData): Promise<AuthResult> => {
     // track signup count
     trackAttemptHandler({
         cacheKey : AUTH_CACHE_KEYS.SIGNUP_COUNT(ip),
@@ -136,24 +148,34 @@ export const signUp = async ({ dateOfBirth, deviceId, email, ip, password, userA
     }
 
     // create user
+    const currentUserCookieId = crypto.randomBytes(16).toString("hex");
     const currentUser = await User.create({
         email,
         password,
         dateOfBirth,
         username: `user_${nanoid(6).toString()}`,
+        cookieId : currentUserCookieId,
     });
 
-    // create session
-    const sessionId = await createSession(deviceId, userAgent, currentUser._id);
-    const token = await createAuthToken(sessionId, currentUser._id.toString());
+    // create auth session
+    const trustedDevice = await createTrustedDevice(currentUser._id, userAgent);
+    const token = await createAuthSession({
+        userId : currentUser._id.toString(),
+        userAgent,
+        trustedDeviceId : trustedDevice.id
+    })
 
     // send verification email
     await createAndSendOTP(email, OTP_CHANNELS.EMAIL, { purpose: OTP_PURPOSES.VERIFY_EMAIL, target: email, ip });
 
-    return token;
+    return {
+        ...token,
+        [TRUSTED_DEVICE_TOKEN] : trustedDevice.token,
+        userCookieId : currentUserCookieId,
+    };
 }
 
-export const createAuthToken = async (sessionId: string, userId: string): Promise<AuthToken> => {
+export const createAuthToken = async (sessionId: string, userId: string): Promise<AuthTokens> => {
     const accessToken = generateAccessToken({ sessionId, userId });
     const refreshToken = generateRefreshToken({sessionId, userId});
 
@@ -185,7 +207,7 @@ export const me = async (userId: string): Promise<CurrentUserDTO> => {
     }
 }
 
-export const refresh = async (userId: string, token: string, sessionId: string): Promise<AuthToken> => {
+export const refresh = async (userId: string, token: string, sessionId: string): Promise<AuthTokens> => {
     const session  = await Session.findById(sessionId).select("userId refreshToken").lean();
 
     if (!session) {
@@ -293,8 +315,8 @@ export const resendSessionVerification = async (verificationChallengeId: string,
     })
 }
 
-export const verifySession = async (verificationChallengeId: string, code: string, deviceId: string, ip: string, userAgent: string | null): Promise<AuthToken> => {
-    let token;
+export const verifySession = async (verificationChallengeId: string, code: string, ip: string, userAgent: string | null): Promise<AuthResult> => {
+    let result : AuthResult | null = null;
     const session = await mongoose.startSession()
 
     try {
@@ -303,9 +325,10 @@ export const verifySession = async (verificationChallengeId: string, code: strin
             const verificationChallenge = await VerificationChallenge.findById(verificationChallengeId).populate<{
                 user: {
                     _id: Types.ObjectId,
-                    email: string
+                    email: string,
+                    cookieId? : string | null,
                 }
-            }>("user", "email").session(session);
+            }>("user", "email cookieId").session(session);
 
             if (
                 !verificationChallenge ||
@@ -322,9 +345,19 @@ export const verifySession = async (verificationChallengeId: string, code: strin
             // validate otp
             await verifyOTP(verificationChallengeId, code, OTP_PURPOSES.NEW_DEVICE_LOGIN, session);
 
-            // validated
-            const sessionId = await createSession(deviceId, userAgent, verificationChallenge.user._id);
-            token = await createAuthToken(sessionId, verificationChallenge.user._id.toString());
+            // create session
+            const trustedDevice = await createTrustedDevice(verificationChallenge.user._id, userAgent);
+            const token = await createAuthSession({
+                userId : verificationChallenge.user._id.toString(),
+                trustedDeviceId : trustedDevice.id,
+                userAgent : userAgent,
+            })
+
+            result = {
+                ...token,
+                [TRUSTED_DEVICE_TOKEN] : trustedDevice.token,
+                ...(verificationChallenge.user.cookieId ? {userCookieId : verificationChallenge.user.cookieId} : {})
+            }
 
             // clear signin attempt
             const emailSigninAttemptsCacheKey = AUTH_CACHE_KEYS.EMAIL_SIGNIN_ATTEMPT(verificationChallenge.user.email, ip);
@@ -335,11 +368,11 @@ export const verifySession = async (verificationChallengeId: string, code: strin
         await session.endSession();
     }
 
-    if (!token) {
+    if (!result) {
         throw new AppError(500, ERROR_RESPONSE_CODE.internalServerError, "Something went wrong")
     }
 
-    return token;
+    return result;
 }
 
 export const getRequestVerificationToken = async (challengeId: string | null | undefined): Promise<string | null> => {

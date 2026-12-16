@@ -7,6 +7,7 @@ type SessionSchema = {
     lastLogin : Date,
     revokedAt : Date | null,
     expireAt : Date,
+    userAgent : string | null,
 }
 
 const sessionSchema = new Schema<SessionSchema>({
@@ -34,6 +35,11 @@ const sessionSchema = new Schema<SessionSchema>({
     },
     revokedAt : {
         type : Date,
+        required : true,
+        default : null,
+    },
+    userAgent : {
+        type : String, 
         required : true,
         default : null,
     }

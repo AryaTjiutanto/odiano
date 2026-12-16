@@ -1,12 +1,10 @@
-import { AUTH_TOKEN, ERROR_RESPONSE_CODE, SessionCache, SessionsDTO } from "@odiano/shared";
+import { AUTH_TOKEN, AuthTokens, ERROR_RESPONSE_CODE, SessionsDTO } from "@odiano/shared";
 import { Session } from "../models/session.model.js";
 import { ClientSession, Types } from "mongoose";
 import { AppError } from "../errors/appError.error.js";
-import { getCache, setCache } from "@odiano/redis";
 import { Response } from "express";
-import { authCookieOptions } from "../libs/auth/auth.cookie.js";
 import addTimeToCurrentDate from "../utils/addTimeToCurrentDate.js";
-import { AUTH_CACHE_KEYS } from "../consts/cache/auth.const.js";
+import { createAuthToken } from "./auth.service.js";
 
 export const updateExistsSession = async (deviceId: string, userAgent: string | null, userId: Types.ObjectId): Promise<Types.ObjectId | null> => {
     const session = await Session.findOneAndUpdate({
@@ -39,7 +37,6 @@ export const updateOrCreateSession = async (deviceId: string, userAgent: string 
         $set: {
             lastLogin: new Date(),
             expire_at: addTimeToCurrentDate(30 * 24 * 60 * 60 * 1000),
-
         }
     }, {
         upsert: true,
@@ -50,22 +47,58 @@ export const updateOrCreateSession = async (deviceId: string, userAgent: string 
     return session._id;
 };
 
-// update - update create session function, just use 1 create session function.
-export const createSession = async (deviceId: string, userAgent: string | null, userId: Types.ObjectId, dbSession? : ClientSession) : Promise<string> => {
+export const updateSessionRefreshToken = async (sessionId: string, refreshToken: string, setting: { updateLastLogin: boolean, updateExpireAt: boolean }) => {
+    await Session.updateOne({ _id: sessionId }, {
+        $set: {
+            refreshToken,
+            ...(setting.updateLastLogin ? { lastLogin: new Date() } : {}),
+            ...(setting.updateExpireAt ? { expireAt: addTimeToCurrentDate(30 * 24 * 60 * 60 * 1000) } : {})
+        }
+    })
+}
+
+export const createSession = async ({userId, trustedDeviceId, dbSession, userAgent} : {
+    userId: Types.ObjectId | string, 
+    userAgent? : string | null,
+    trustedDeviceId?: string, 
+    dbSession?: ClientSession
+}): Promise<string> => {
     const [session] = await Session.create([{
         userId,
+        userAgent,
+        ...(trustedDeviceId ? {trustedDevice: trustedDeviceId} : {}),
+        expireAt: addTimeToCurrentDate(30 * 24 * 60 * 60 * 1000),
         lastLogin: new Date(),
     }], {
-        session : dbSession
+        session: dbSession
     });
-
-    // await setSessionCache(session._id.toString(), userId.toString());
 
     return session._id.toString();
 }
 
+export const createAuthSession = async ({userId, trustedDeviceId, userAgent}: {
+    userId: string,
+    userAgent? : string | null,
+    trustedDeviceId? : string,
+}) : Promise<AuthTokens> => {
+    const sessionId = await createSession({
+        userId,
+        userAgent,
+        ...(trustedDeviceId ? {trustedDeviceId} : {})
+    });
+
+    const token = await createAuthToken(sessionId, userId);
+
+    await updateSessionRefreshToken(sessionId, token[AUTH_TOKEN.REFRESH], {
+        updateExpireAt: false,
+        updateLastLogin: false
+    });
+
+    return token;
+}
+
 export const getActiveSession = async (userId: string, sessionId: string): Promise<SessionsDTO> => {
-    const sessions = await Session.find({ userId , revokedAt : null }).select("_id device lastLogin trustedDevice").populate<{device : {_id : string, userAgent : string}}>("trustedDevice", "_id userAgent");
+    const sessions = await Session.find({ userId, revokedAt: null }).select("_id device lastLogin trustedDevice").populate<{ device: { _id: string, userAgent: string } }>("trustedDevice", "_id userAgent");
 
     const formattedSessions = sessions.map(session => ({
         id: session._id.toString(),
@@ -92,7 +125,7 @@ export const revokeSession = async (userId: string, sessionId: string | null | u
         _id: sessionId,
     }, {
         $set: {
-            revokedAt : new Date(),
+            revokedAt: new Date(),
             expireAt: addTimeToCurrentDate(7 * 24 * 60 * 60 * 1000)
         }
     });

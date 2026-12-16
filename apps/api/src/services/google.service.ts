@@ -2,14 +2,13 @@ import "../bootstraps/env.bootstrap.js"
 import { googleClient } from "../libs/google/client.js"
 import { User } from "../models/user.model.js";
 import { UnauthorizedError } from "../errors/unauthorized.error.js";
-import { AuthToken, ERROR_RESPONSE_CODE } from "@odiano/shared";
+import { AuthTokens, ERROR_RESPONSE_CODE } from "@odiano/shared";
 import { AUTH_PROVIDERS } from "../consts/user.const.js";
 import { nanoid } from "nanoid";
 import { AppError } from "../errors/appError.error.js";
-import { createAuthToken } from "./auth.service.js";
-import { createSession, updateOrCreateSession } from "./session.service.js";
+import { createAuthSession } from "./session.service.js";
 
-export const authentication = async (credential: string, deviceId: string, userAgent: string | null): Promise<AuthToken> => {
+export const authentication = async (credential: string, userAgent : string | null): Promise<AuthTokens> => {
     const ticket = await googleClient.verifyIdToken({
         idToken: credential,
         audience: process.env.GOOGLE_CLIENT_ID,
@@ -26,11 +25,10 @@ export const authentication = async (credential: string, deviceId: string, userA
 
     // signin
     if (currentUser) {
-        // update - update session refresh token after create an auth token.
-        const session = await updateOrCreateSession(deviceId, userAgent, currentUser._id);
-        const token = await createAuthToken(session._id.toString(), currentUser._id.toString());
-
-        return token;
+        return await createAuthSession({
+            userId: currentUser._id.toString(),
+            userAgent
+        });
     }
 
     // create account
@@ -59,8 +57,8 @@ export const authentication = async (credential: string, deviceId: string, userA
         emailVerifiedAt: Date.now(),
     })
 
-    const sessionId = await createSession(deviceId, userAgent, user._id);
-    const token = await createAuthToken(sessionId, user._id.toString());
-
-    return token;
+    return await createAuthSession({
+        userId: user._id.toString(),
+        userAgent
+    });;
 }

@@ -3,26 +3,29 @@ import { Request, Response, NextFunction } from "express";
 import * as authServices from "../services/auth.service.js";
 import { AppError } from "../errors/appError.error.js";
 import { successResponseData } from "../utils/response.util.js";
-import { AUTH_TOKEN, CreateUserSchema, ERROR_RESPONSE_CODE, AuthenticationResponse, SUCCESS_RESPONSE_CODE, type CurrentUserDTO, VerificationResponse, COOKIE_VALUES } from "@odiano/shared";
+import { AUTH_TOKEN, CreateUserSchema, ERROR_RESPONSE_CODE, AuthenticationResponse, SUCCESS_RESPONSE_CODE, type CurrentUserDTO, VerificationResponse, COOKIE_VALUES, TRUSTED_DEVICE_TOKEN } from "@odiano/shared";
 import { authCookieOptions } from "../libs/auth/auth.cookie.js";
 import { ReqBody } from "../types/request.type.js";
 import { type AuthenticateUserSchema } from "@odiano/shared";
 import { UnauthorizedError } from "../errors/unauthorized.error.js";
 import * as googleService from "../services/google.service.js";
 import { generateCookieOptions } from "../utils/cookieOptions.js";
+import { getTrustedDeviceCookieName } from "../helpers/auth/trustedDevice.helper.js";
+import { ONE_DAY_MS } from "../consts/time.const.js";
 
 export const signin = async (req: ReqBody<AuthenticateUserSchema>, res: Response, next: NextFunction) => {
     try {
-        const { email, password, deviceId } = req.body;
+        const { email, password } = req.body;
 
-        if (!email || !password || !deviceId) {
+        if (!email || !password ) {
             throw new AppError(400, ERROR_RESPONSE_CODE.badRequest, "Something is missing");
         }
 
         const userAgent = req.headers["user-agent"] || null;
         const ip = req?.ip || "anonymous";
+        const cookies = req.cookies;
 
-        const authData = await authServices.signIn({ email, password, ip, deviceId, userAgent });
+        const authData = await authServices.signIn({ email, password, ip, userAgent, cookies});
 
         // require verification
         if (authData.requireVerification) {
@@ -48,7 +51,7 @@ export const signin = async (req: ReqBody<AuthenticateUserSchema>, res: Response
 export const signup = async (req: ReqBody<CreateUserSchema>, res: Response, next: NextFunction) => {
     try {
         // get and check the data
-        const { dateOfBirth, email, password, deviceId } = req.body;
+        const { dateOfBirth, email, password } = req.body;
 
         if (!dateOfBirth || !email || !password) {
             throw new AppError(400, ERROR_RESPONSE_CODE.badRequest, "Something is missing");
@@ -57,10 +60,16 @@ export const signup = async (req: ReqBody<CreateUserSchema>, res: Response, next
         // signup process
         const userAgent = req.headers["user-agent"] || null;
         const ip = req?.ip || "anonymous";
-        const authData = await authServices.signUp({ dateOfBirth, email, password, ip, deviceId, userAgent });
+        const authData = await authServices.signUp({ dateOfBirth, email, password, ip, userAgent });
+
+        // set cookie
+        res.cookie(COOKIE_VALUES.REFRESH_TOKEN, authData.refresh_token, authCookieOptions());
+
+        if(authData.userCookieId) {
+            res.cookie(getTrustedDeviceCookieName(authData.userCookieId), authData.trusted_device_token, generateCookieOptions(ONE_DAY_MS * 30, true));
+        }
 
         // response
-        res.cookie(COOKIE_VALUES.REFRESH_TOKEN, authData.refresh_token, authCookieOptions());
         res.status(201).json(successResponseData<AuthenticationResponse>(SUCCESS_RESPONSE_CODE.created, "Register successfully", {
             [AUTH_TOKEN.ACCESS]: authData.access_token,
         }))
@@ -132,7 +141,7 @@ export const googleAuth = async (req: Request, res: Response, next: NextFunction
         }
 
         const userAgent = req.headers["user-agent"] || null;
-        const result = await googleService.authentication(credential, deviceId, userAgent);
+        const result = await googleService.authentication(credential, userAgent);
 
         res.cookie(COOKIE_VALUES.REFRESH_TOKEN, result.refresh_token, authCookieOptions());
         res.status(200).json(successResponseData<AuthenticationResponse>(SUCCESS_RESPONSE_CODE.ok, "ok", { access_token: result.access_token }))
@@ -204,9 +213,15 @@ export const verifySession = async (req: Request, res: Response, next: NextFunct
             throw new AppError(403, ERROR_RESPONSE_CODE.noRequestVerificationToken, "Something is missing");
         }
 
-        const data = await authServices.verifySession(verificationChallengeId, code, deviceId, ip, userAgent);
+        const data = await authServices.verifySession(verificationChallengeId, code, ip, userAgent);
 
+        // set cookie
         res.cookie(COOKIE_VALUES.REFRESH_TOKEN, data.refresh_token, authCookieOptions());
+        if(data.userCookieId) {
+            res.cookie(getTrustedDeviceCookieName(data.userCookieId), data.trusted_device_token, generateCookieOptions(ONE_DAY_MS * 30, true));
+        }
+
+        // response
         res.status(200).json(successResponseData<VerificationResponse<AuthenticationResponse>>(SUCCESS_RESPONSE_CODE.success, "Login successfully", {
             requireVerification: false,
             [AUTH_TOKEN.ACCESS]: data[AUTH_TOKEN.ACCESS],

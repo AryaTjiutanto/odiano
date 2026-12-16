@@ -1,6 +1,6 @@
 export const AUTH_TOKEN = {
-    ACCESS : "access_token", 
-    REFRESH : "refresh_token",
-} as const;
+    ACCESS : "access_token" as const, 
+    REFRESH : "refresh_token" as const,
+};
 
-export type AuthToken = Record<typeof AUTH_TOKEN[keyof typeof AUTH_TOKEN], string>;
+export type AuthToken = typeof AUTH_TOKEN[keyof typeof AUTH_TOKEN];

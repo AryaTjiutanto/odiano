@@ -1,0 +1,65 @@
+import { Types } from "mongoose";
+import { generateTrustedDeviceToken, getTrustedDeviceCookieName, verifyTrustedDeviceToken } from "../helpers/auth/trustedDevice.helper.js";
+import { TrustedDevice } from "../models/trustedDevice.model.js";
+import addTimeToCurrentDate from "../utils/addTimeToCurrentDate.js";
+import crypto from "node:crypto";
+
+export const verifyTrustedDevice = async (cookies: Record<string, string>, userCookieId: string): Promise<{
+    id : string,
+}> => {
+    // check trusted device token
+    const token = cookies[getTrustedDeviceCookieName(userCookieId)];
+    
+    if(!token) {
+        throw new Error("Token not found");
+    }
+
+    const decoded = verifyTrustedDeviceToken(token);
+
+    // get and check trusted device
+    const trustedDevice = await TrustedDevice.findOne({
+        identifier: decoded.identifier
+    }).select('validator identifier');
+
+    if(trustedDevice?.identifier !== decoded.identifier) {
+        throw new Error("Token is not valid");
+    }
+
+    await trustedDevice.updateOne({
+        $set : {
+            lastLogin : new Date()
+        }
+    });
+
+    return {
+        id : trustedDevice._id.toString()
+    };
+}
+
+export const createTrustedDevice = async (userId : string | Types.ObjectId, userAgent : string | null) : Promise<{
+    token : string,
+    id : string,
+}> => {
+    const identifier = crypto.randomBytes(16).toString("hex");
+    const validator = crypto.randomBytes(32).toString("hex");
+
+    const trustedDevice = await TrustedDevice.create({
+        identifier,
+        validator,
+        expireAt : addTimeToCurrentDate(30 * 24 * 60 * 60 * 1000),
+        userAgent,
+        lastLogin : new Date(),
+        userId,
+    })
+
+    const token = generateTrustedDeviceToken({
+        identifier,
+        validator
+    });
+
+    return {
+        token,
+        id : trustedDevice._id.toString()
+    }
+}
+

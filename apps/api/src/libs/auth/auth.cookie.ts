@@ -1,6 +1,5 @@
 import { CookieOptions } from "express";
 import { generateCookieOptions } from "../../utils/cookieOptions.js";
+import { ONE_DAY_MS } from "../../consts/time.const.js";
 
-const oneDayAge = 1 * 24 * 60 * 60 * 1000;
-
-export const authCookieOptions = () : CookieOptions => generateCookieOptions(oneDayAge * 30, true);
+export const authCookieOptions = () : CookieOptions => generateCookieOptions(ONE_DAY_MS * 30, true);

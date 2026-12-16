@@ -1,13 +1,17 @@
-import { AuthToken } from "@odiano/shared"
+import { AuthCredentials, AuthTokens } from "@odiano/shared"
 
-// sign in  result
 type RequireVerificationData = {
     requireVerification : true,
     requestVerificationToken : string,
     verificationChallengeId : string,
 }
 
+// app to presentation layer
+export type AuthResult = AuthCredentials & {
+    userCookieId? : string,
+}
+
 export type SigninResult = RequireVerificationData | {
     requireVerification : false,
-    token : AuthToken,
+    token : AuthTokens,
 }
