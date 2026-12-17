@@ -72,3 +72,11 @@ export const getCachePTTL = async (key : string) => {
         throw new Error("Failed to get Cache TTL");
     }
 }
+
+export const isCacheExist = async (key : string) => {
+    try {
+        return await redis.exists(key);
+    } catch {
+        throw new Error("Failed to check Cache");
+    }
+}

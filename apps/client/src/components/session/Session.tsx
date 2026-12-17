@@ -23,11 +23,11 @@ const Session = ({ session, withLogoutButton = true, withDate = true, isActive =
     const setQueryDataHandler = useSetQueryDataHandler();
     const [isLoading, setIsLoading] = useState<boolean>(false);
 
-    if (!session?.device.userAgent) return (
+    if (!session?.userAgent) return (
         <div></div>
     )
 
-    const device = getSessionDevice(session.device.userAgent);
+    const device = getSessionDevice(session.userAgent);
 
     async function logoutHandler(sessionId: string) {
         const confirmation = await confirmationModal.confirm(

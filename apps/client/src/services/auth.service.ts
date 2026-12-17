@@ -1,12 +1,11 @@
 import { AUTH_TOKEN, type VerificationResponse, type AuthenticateUserSchema, type AuthenticationResponse, type SuccessResponseData } from "@odiano/shared";
 import { api } from "../libs/api";
-import { getDeviceId } from "../helpers/deviceId";
 import { store } from "../app/store";
 import { requireSessionVerification, setCredentials, setEmailVerified } from "../features/auth/auth.slice";
 import { initializeAuth } from "../features/auth/auth.thunk";
 
 export const googleAuth = async (credential: string) => {
-    const result = await api.post<SuccessResponseData<AuthenticationResponse>>("/auth/google", { credential, deviceId: getDeviceId() });
+    const result = await api.post<SuccessResponseData<AuthenticationResponse>>("/auth/google", { credential });
 
     return result;
 }

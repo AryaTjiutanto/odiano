@@ -1,9 +1,6 @@
 export type SessionDTO = {
     id: string,
-    device: {
-        deviceId : string | null,
-        userAgent: string | null,
-    }
+    userAgent: string | null,
     lastLogin: Date | null,
 }
 

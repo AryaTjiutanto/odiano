@@ -16,10 +16,9 @@ export const requireRefreshToken = async (req: Request, res: Response, next: Nex
 
         // validate session
         await validateRequestSession(res, decoded.userId, decoded.sessionId);
-
+        
         // pass data
         req.userId = decoded.userId;
-        req.tokenId = decoded.tokenId;
         req.sessionId = decoded.sessionId;
         next();
     } catch (err) {

@@ -8,7 +8,7 @@ import { UnauthorizedError } from "../errors/unauthorized.error.js";
 import { delCache } from "@odiano/redis";
 import { failedAttemptHandler } from "../helpers/attempts/failedAttemptHandler.helper.js";
 import { createAndSendOTP, verifyOTP } from "./otp.service.js";
-import { createAuthSession, createSession } from "./session.service.js";
+import { createAuthSession } from "./session.service.js";
 import { Session } from "../models/session.model.js";
 import { AuthResult, SigninResult } from "../types/auth.type.js";
 import { createRequestVerificationToken } from "./verification.service.js";
@@ -18,8 +18,10 @@ import { generateRequestVerificationToken } from "../libs/request-verification/v
 import mongoose, { Types } from "mongoose";
 import { AUTH_CACHE_KEYS } from "../consts/cache/auth.const.js";
 import { trackAttemptHandler } from "../helpers/attempts/trackAttemptHandler.helper.js";
-import { createTrustedDevice, verifyTrustedDevice } from "./trustedDevice.service.js";
+import { createTrustedDevice, updateTrustedDeviceValidator, verifyTrustedDevice } from "./trustedDevice.service.js";
 import crypto from "node:crypto";
+import logger from "../libs/log/logger.js";
+import { getTrustedDeviceCookieName, verifyTrustedDeviceToken } from "../helpers/auth/trustedDevice.helper.js";
 
 const oneDayAge = 1 * 24 * 60 * 60 * 1000;
 
@@ -207,10 +209,15 @@ export const me = async (userId: string): Promise<CurrentUserDTO> => {
     }
 }
 
-export const refresh = async (userId: string, token: string, sessionId: string): Promise<AuthTokens> => {
+export const refresh = async ({userId, token, sessionId, cookies}: {
+    userId: string, 
+    token: string, 
+    sessionId: string,
+    cookies : Record<string, string>,
+}): Promise<AuthResult> => {
     const session  = await Session.findById(sessionId).select("userId refreshToken").lean();
 
-    if (!session) {
+    if (!session || !session.refreshToken) {
         throw new UnauthorizedError();
     }
 
@@ -227,7 +234,7 @@ export const refresh = async (userId: string, token: string, sessionId: string):
     const newAccessToken = generateAccessToken({ userId, sessionId });
     const newRefreshToken = generateRefreshToken({sessionId, userId});
 
-    // update session last login
+    // update data
     await Session.findOneAndUpdate({
         _id: sessionId
     }, {
@@ -237,9 +244,28 @@ export const refresh = async (userId: string, token: string, sessionId: string):
         }
     })
 
+    // update trusted device - optional 
+    let newDeviceValidator : string | null = null;
+    const user = await User.findById(userId).select("cookieId").lean();
+
+    if(user && user.cookieId) {
+        const token = cookies[getTrustedDeviceCookieName(user.cookieId)];
+
+        if(token) {
+            const decoded = verifyTrustedDeviceToken(token);
+
+            newDeviceValidator = await updateTrustedDeviceValidator(decoded.identifier, userId);
+        }
+    }
+
+    // update trusted device validator
     return {
         [AUTH_TOKEN.ACCESS]: newAccessToken,
         [AUTH_TOKEN.REFRESH]: newRefreshToken,
+        ...((newDeviceValidator && user?.cookieId) ? {
+            [TRUSTED_DEVICE_TOKEN] : newDeviceValidator,
+            userCookieId : user?.cookieId
+        } : {})
     }
 }
 

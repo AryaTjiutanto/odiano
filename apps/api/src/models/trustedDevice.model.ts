@@ -8,7 +8,8 @@ type TrustedDeviceSchema = {
     validator: string,
     identifier: string,
 
-    expireAt?: Date,
+    expireAt: Date,
+    revokedAt: Date,
 
     userAgent: string | null | undefined,
 }
@@ -35,8 +36,21 @@ const trustedDeviceSchema = new Schema<TrustedDeviceSchema>({
     userAgent: {
         type: String,
         required: false,
+    },
+    expireAt: {
+        type: Date,
+        required: true,
+        index: {
+            expireAfterSeconds: 0,
+        }
+    },
+    revokedAt: {
+        type: Date,
+        required: false,
     }
 }, { timestamps: true })
+
+// create userid + identifier index
 
 trustedDeviceSchema.pre("save", async function () {
     if (this.isModified("validator") && this.validator) {

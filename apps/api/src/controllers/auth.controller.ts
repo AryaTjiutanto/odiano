@@ -12,6 +12,7 @@ import * as googleService from "../services/google.service.js";
 import { generateCookieOptions } from "../utils/cookieOptions.js";
 import { getTrustedDeviceCookieName } from "../helpers/auth/trustedDevice.helper.js";
 import { ONE_DAY_MS } from "../consts/time.const.js";
+import logger from "../libs/log/logger.js";
 
 export const signin = async (req: ReqBody<AuthenticateUserSchema>, res: Response, next: NextFunction) => {
     try {
@@ -96,17 +97,28 @@ export const me = async (req: Request, res: Response, next: NextFunction) => {
 
 export const refresh = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const { userId, tokenId, sessionId } = req;
+        const { userId, sessionId } = req;
         const refreshToken = req.cookies?.["refresh_token"];
 
-        if (!userId || !tokenId || !refreshToken || !sessionId) {
+        if (!userId || !refreshToken || !sessionId) {
             throw new AppError(401, ERROR_RESPONSE_CODE.unauthorized, "Unauthorized")
         }
 
-        const authData = await authServices.refresh(userId, refreshToken, sessionId);
+        const authData = await authServices.refresh({
+            userId,
+            token : refreshToken, 
+            sessionId,
+            cookies : req.cookies
+        });
 
+        // set cookie
         res.cookie(COOKIE_VALUES.REFRESH_TOKEN, authData.refresh_token, authCookieOptions());
+        
+        if(authData[TRUSTED_DEVICE_TOKEN] && authData.userCookieId) {
+            res.cookie(getTrustedDeviceCookieName(authData.userCookieId), authData[TRUSTED_DEVICE_TOKEN], generateCookieOptions(ONE_DAY_MS * 30, true));
+        }
 
+        // response
         res.status(200).json(successResponseData<AuthenticationResponse>(SUCCESS_RESPONSE_CODE.success, "Successfully refresh the session", {
             access_token: authData.access_token
         }))
@@ -133,10 +145,10 @@ export const logout = async (req: Request, res: Response, next: NextFunction) =>
 }
 
 export const googleAuth = async (req: Request, res: Response, next: NextFunction) => {
-    const { credential, deviceId } = req.body
+    const { credential } = req.body
 
     try {
-        if (!credential || !deviceId) {
+        if (!credential) {
             throw new AppError(400, ERROR_RESPONSE_CODE.badRequest, "Something is missing");
         }
 
@@ -205,7 +217,7 @@ export const resendSessionVerification = async (req: Request, res: Response, nex
 export const verifySession = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const verificationChallengeId = req.verificationChallengeId;
-        const { code, deviceId } = req.body;
+        const { code } = req.body;
         const userAgent = req.headers["user-agent"] || null;
         const ip = req?.ip || "anonymous"
 
@@ -220,6 +232,9 @@ export const verifySession = async (req: Request, res: Response, next: NextFunct
         if(data.userCookieId) {
             res.cookie(getTrustedDeviceCookieName(data.userCookieId), data.trusted_device_token, generateCookieOptions(ONE_DAY_MS * 30, true));
         }
+
+        // destroy verification cookie
+        res.clearCookie(COOKIE_VALUES.VERIFICATION_CHALLENGE);
 
         // response
         res.status(200).json(successResponseData<VerificationResponse<AuthenticationResponse>>(SUCCESS_RESPONSE_CODE.success, "Login successfully", {

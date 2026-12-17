@@ -1,11 +1,12 @@
 import { model, Schema, Types } from "mongoose";
+import bcrypt from "bcrypt";
 
 type SessionSchema = {
     userId: Types.ObjectId,
-    refreshToken : string,
+    refreshToken? : string,
     trustedDevice : Types.ObjectId,
     lastLogin : Date,
-    revokedAt : Date | null,
+    revokedAt? : Date | null,
     expireAt : Date,
     userAgent : string | null,
 }
@@ -18,7 +19,7 @@ const sessionSchema = new Schema<SessionSchema>({
     },
     refreshToken : {
         type : String,
-        required : true,
+        required : false,
     },
     trustedDevice : {
         type : Types.ObjectId,
@@ -32,10 +33,13 @@ const sessionSchema = new Schema<SessionSchema>({
     expireAt : {
         type : Date,
         required : true,
+        index: {
+            expireAfterSeconds : 0,
+        }
     },
     revokedAt : {
         type : Date,
-        required : true,
+        required : false,
         default : null,
     },
     userAgent : {
@@ -45,16 +49,15 @@ const sessionSchema = new Schema<SessionSchema>({
     }
 }, {timestamps : true});
 
-
 sessionSchema.index({
     userId : 1,
-    "device.deviceId" : 1,
+    revokedAt : 1,
 })
 
-sessionSchema.index({
-    userId : 1,
-    status : 1,
+sessionSchema.pre("save", async function() {
+    if(this.isModified("refreshToken") && this.refreshToken) {
+        this.refreshToken = await bcrypt.hash(this.refreshToken, 12);
+    }
 })
-
 
 export const Session = model("Session", sessionSchema);

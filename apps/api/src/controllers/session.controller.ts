@@ -29,7 +29,7 @@ export const revokeSession = async (req : Request, res : Response, next : NextFu
             throw new UnauthorizedError();
         }
 
-        await sessionService.revokeSession(userId, sessionId ? String(sessionId) : null);
+        await sessionService.revokeSession(sessionId ? String(sessionId) : null);
 
         res.status(200).json(successResponseData(SUCCESS_RESPONSE_CODE.success, "logout successfully"));
     } catch (err) {

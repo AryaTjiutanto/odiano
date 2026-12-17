@@ -10,7 +10,6 @@ import { handleApiErrorNotification } from "../../helpers/errors/apiError.helper
 import DateInputSection from "../../components/input/DateInputSection";
 import SEO from "../../components/seo/SEO";
 import { useEffect } from "react";
-import { getDeviceId } from "../../helpers/deviceId";
 import { setCredentials } from "../../features/auth/auth.slice";
 
 const Signup = () => {
@@ -43,10 +42,6 @@ const Signup = () => {
             });
         }
     }
-
-    useEffect(() => {
-        setValue("deviceId", getDeviceId());
-    }, [setValue])
 
     return (
         <>

@@ -8,13 +8,13 @@ type TrustedDeviceTokenPayload = {
     validator: string,
 }
 
-const trustedDeviceTokenSecret = process.env.TRUSTED_DEVICE_SECRET;
-
 export const getTrustedDeviceCookieName = (userCookieId : string) : string => {
     return `odiano-device-${userCookieId}`;
 }
 
 export const generateTrustedDeviceToken = (payload: TrustedDeviceTokenPayload) => {
+    const trustedDeviceTokenSecret = process.env.TRUSTED_DEVICE_SECRET;
+
     if (!trustedDeviceTokenSecret) {
         throw new Error("Trusted Device token secret is missing");
     }
@@ -25,6 +25,8 @@ export const generateTrustedDeviceToken = (payload: TrustedDeviceTokenPayload) =
 }
 
 export const verifyTrustedDeviceToken = (token: string): TokenPayload<TrustedDeviceTokenPayload> => {
+    const trustedDeviceTokenSecret = process.env.TRUSTED_DEVICE_SECRET;
+    
     if (!trustedDeviceTokenSecret) {
         throw new Error("Trusted Device token secret is missing");
     }

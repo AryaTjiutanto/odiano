@@ -3,7 +3,6 @@ import { api } from "../libs/api";
 import REQUEST_HEADERS from "@odiano/shared/dist/request/request.const";
 import { store } from "../app/store";
 import { setCredentials } from "../features/auth/auth.slice";
-import { getDeviceId } from "../helpers/deviceId";
 import { removeRequireVerification } from "../helpers/verificationChallenge.helper";
 import { initializeAuth } from "../features/auth/auth.thunk";
 
@@ -48,7 +47,6 @@ export const verifySession = async (code: string) => {
         "/auth/session-verification/verify",
         {
             code,
-            deviceId: getDeviceId()
         },
         {
             headers: {
