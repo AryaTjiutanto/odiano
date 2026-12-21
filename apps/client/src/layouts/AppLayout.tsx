@@ -34,11 +34,10 @@ const AppLayout = ({ children }: { children: ReactNode }) => {
                     const token = await getRequestVerificationToken();
     
                     if (token) {
-                        dispatch(requireSessionVerification
-                            (token));
+                        dispatch(requireSessionVerification(token));
                         return navigate("/verify", { replace: true });
                     }
-                } catch (err) {
+                } catch {
                     console.log("Request Verification rejected");
                 }
             }

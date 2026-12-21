@@ -16,12 +16,15 @@ const durations = [
     { label: "7 days", value: 7 },
     { label: "14 days", value: 14 },
     { label: "30 days", value: 30 },
+    { label: "90 days", value: 90 },
+    { label: "365 days", value: 365 },
 ];
 
 const SecurityVerification = () => {
+    const [isInitialize, setIsInitialize] = useState<boolean>(false);
     const [rememberMe, setRememberMe] = useState<boolean>(true);
     const [forgetAfter, setForgetAfter] = useState<number>(30);
-    const [criticalSettingVerification, setCriticalSettingVerification] = useState<boolean>(false);
+    // const [criticalSettingVerification, setCriticalSettingVerification] = useState<boolean>(false);
     const [isOpen, setIsOpen] = useState(false);
     const setQueryDataHandler = useSetQueryDataHandler();
 
@@ -37,33 +40,37 @@ const SecurityVerification = () => {
 
     useEffect(() => {
         function updateSettingsState() {
-            if (!data) return;
+            if (!data || isInitialize) return;
 
             setRememberMe(data.rememberMe || true);
             setForgetAfter(data.forgetAfter || 30);
-            setCriticalSettingVerification(data.criticalSettingVerification || false);
+            // setCriticalSettingVerification(data.criticalSettingVerification || false);
+
+            setIsInitialize(true);
         }
 
         updateSettingsState();
-    }, [data]);
+    }, [data, isInitialize]);
 
     // handler
     function handleRememberMeToggle() {
         setRememberMe(!rememberMe)
     }
 
-    function handleCriticalSettingVerificationToggle() {
-        setCriticalSettingVerification(!criticalSettingVerification);
-    }
+    // function handleCriticalSettingVerificationToggle() {
+    //     setCriticalSettingVerification(!criticalSettingVerification);
+    // }
 
-    async function updateSettingHandler(data : UpdateUserSecuritySettings) {
+    async function updateSettingHandler(data: UpdateUserSecuritySettings) {
         try {
             await updateSecuritySettings(data);
 
-            setQueryDataHandler<UserSecuritySettings>(userKeys.securitySettings, (oldData) => ({
-                ...data,
-                ...oldData
-            }))
+            setQueryDataHandler<UserSecuritySettings>(userKeys.securitySettings, (oldData) => {
+                return ({
+                    ...oldData,
+                    ...data
+                })
+            })
         } catch {
             return notify.error({
                 title: "Update Failed",
@@ -74,7 +81,7 @@ const SecurityVerification = () => {
 
     // debounced callback
     useDebounceCallback(rememberMe, async (value) => {
-        if(rememberMe == data?.rememberMe) return;
+        if (rememberMe == data?.rememberMe) return;
 
         await updateSettingHandler({
             rememberMe: value
@@ -82,20 +89,20 @@ const SecurityVerification = () => {
     }, 1000);
 
     useDebounceCallback(forgetAfter, async (value) => {
-        if(forgetAfter == data?.forgetAfter) return;
+        if (forgetAfter == data?.forgetAfter) return;
 
         await updateSettingHandler({
             forgetAfter: value
         });
     }, 1000);
 
-    useDebounceCallback(criticalSettingVerification, async (value) => {
-        if(criticalSettingVerification == data?.criticalSettingVerification) return;
+    // useDebounceCallback(criticalSettingVerification, async (value) => {
+    //     if(criticalSettingVerification == data?.criticalSettingVerification) return;
 
-        await updateSettingHandler({
-            criticalSettingVerification: value
-        });
-    }, 1000);
+    //     await updateSettingHandler({
+    //         criticalSettingVerification: value
+    //     });
+    // }, 1000);
 
     return (
         <>
@@ -139,7 +146,7 @@ const SecurityVerification = () => {
                                                 Forget after
                                             </h3>
                                             <p className={`text-sm ${rememberMe ? "text-neutral-400" : "text-neutral-500"}`}>
-                                                How long this device remains trusted after logout
+                                                How long this device remains trusted after logout or session ends
                                             </p>
                                         </div>
                                         <div className={`relative w-28 ${!rememberMe && "pointer-events-none"}`}>
@@ -183,7 +190,7 @@ const SecurityVerification = () => {
 
                             <div className="space-y-3 mt-8">
                                 {/* verify for critical settings */}
-                                <div className="">
+                                {/* <div className="">
                                     <div>
                                         <div className="flex items-center justify-between">
                                             <h3 className="text-base">
@@ -195,7 +202,7 @@ const SecurityVerification = () => {
                                             Require identity verification before modifying sensitive account settings.
                                         </p>
                                     </div>
-                                </div>
+                                </div> */}
                             </div>
                         </div>
                 }

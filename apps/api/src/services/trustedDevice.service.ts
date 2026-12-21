@@ -3,8 +3,10 @@ import { generateTrustedDeviceToken, getTrustedDeviceCookieName, verifyTrustedDe
 import { TrustedDevice } from "../models/trustedDevice.model.js";
 import addTimeToCurrentDate from "../utils/addTimeToCurrentDate.js";
 import crypto from "node:crypto";
-import { ERROR_RESPONSE_CODE } from "@odiano/shared";
+import { ERROR_RESPONSE_CODE, UserSecuritySettings } from "@odiano/shared";
 import { AppError } from "../errors/appError.error.js";
+import { ONE_DAY_MS } from "../consts/time.const.js";
+import logger from "../libs/log/logger.js";
 
 export const verifyTrustedDevice = async (cookies: Record<string, string>, userCookieId: string): Promise<{
     id: string,
@@ -34,9 +36,9 @@ export const verifyTrustedDevice = async (cookies: Record<string, string>, userC
 
     // verify device
     const hashedValidator = crypto
-    .createHash("sha256")
-    .update(decoded.validator)
-    .digest("hex");
+        .createHash("sha256")
+        .update(decoded.validator)
+        .digest("hex");
 
     const storedValidator = Buffer.from(
         trustedDevice.validator,
@@ -72,7 +74,7 @@ export const verifyTrustedDevice = async (cookies: Record<string, string>, userC
     };
 }
 
-export const createTrustedDevice = async (userId: string | Types.ObjectId, userAgent: string | null): Promise<{
+export const createTrustedDevice = async (userId: string | Types.ObjectId, userAgent: string | null, forgetAfter : number): Promise<{
     token: string,
     id: string,
 }> => {
@@ -82,7 +84,7 @@ export const createTrustedDevice = async (userId: string | Types.ObjectId, userA
     const trustedDevice = await TrustedDevice.create({
         identifier,
         validator,
-        expireAt: addTimeToCurrentDate(30 * 24 * 60 * 60 * 1000),
+        expireAt: addTimeToCurrentDate(ONE_DAY_MS * Math.ceil(forgetAfter)),
         userAgent,
         lastLogin: new Date(),
         userId,
@@ -99,17 +101,19 @@ export const createTrustedDevice = async (userId: string | Types.ObjectId, userA
     }
 }
 
-export const updateTrustedDeviceValidator = async (identifier : string, userId : string) : Promise<string> => {
+export const updateTrustedDeviceValidator = async (identifier: string, userId: string, forgetAfter: number): Promise<string> => {
     const validator = crypto.randomBytes(32).toString("hex");
 
-    const trustedDevice = await TrustedDevice.findOne({identifier, userId}).select("_id");
+    const trustedDevice = await TrustedDevice.findOne({ identifier, userId }).select("_id");
 
-    if(!trustedDevice) {
+    if (!trustedDevice) {
         throw new Error("Trusted device not found");
     }
 
     trustedDevice.validator = validator;
     trustedDevice.lastLogin = new Date();
+    trustedDevice.expireAt = addTimeToCurrentDate(ONE_DAY_MS * Math.ceil(forgetAfter));
+
     trustedDevice.save();
 
     return validator;

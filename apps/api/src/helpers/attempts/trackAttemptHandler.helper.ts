@@ -16,7 +16,7 @@ export const trackAttemptHandler = async ({cacheKey, maxAttempt = DEFAULT_MAX_AT
     let attempt = Number(await getCache(cacheKey)) | 0;
 
     if (attempt >= maxAttempt) {
-        return tooManyAttemptHandler({ cacheKey: cacheKey, message: errorMessage});
+        tooManyAttemptHandler({ cacheKey: cacheKey, message: errorMessage});
     }
 
     attempt++;

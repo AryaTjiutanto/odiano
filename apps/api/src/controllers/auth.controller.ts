@@ -101,7 +101,7 @@ export const refresh = async (req: Request, res: Response, next: NextFunction) =
         const refreshToken = req.cookies?.["refresh_token"];
 
         if (!userId || !refreshToken || !sessionId) {
-            throw new AppError(401, ERROR_RESPONSE_CODE.unauthorized, "Unauthorized")
+            throw new UnauthorizedError();
         }
 
         const authData = await authServices.refresh({
@@ -115,7 +115,7 @@ export const refresh = async (req: Request, res: Response, next: NextFunction) =
         res.cookie(COOKIE_VALUES.REFRESH_TOKEN, authData.refresh_token, authCookieOptions());
         
         if(authData[TRUSTED_DEVICE_TOKEN] && authData.userCookieId) {
-            res.cookie(getTrustedDeviceCookieName(authData.userCookieId), authData[TRUSTED_DEVICE_TOKEN], generateCookieOptions(ONE_DAY_MS * 30, true));
+            res.cookie(getTrustedDeviceCookieName(authData.userCookieId), authData[TRUSTED_DEVICE_TOKEN], generateCookieOptions(ONE_DAY_MS * (authData.forgetAfter ?? 30), true));
         }
 
         // response
@@ -135,9 +135,16 @@ export const logout = async (req: Request, res: Response, next: NextFunction) =>
             return res.status(200).json(successResponseData(SUCCESS_RESPONSE_CODE.ok, "Logged out successfully"));
         }
 
-        await authServices.logout(refreshToken);
+        const result = await authServices.logout(refreshToken, req.cookies);
+
+        // clear cookie
+        if(result?.trustedDeviceRemoved && result.cookieName && result.forgetAfter) {
+            res.clearCookie(result.cookieName, generateCookieOptions(ONE_DAY_MS * result.forgetAfter, true))
+        }
 
         res.clearCookie(AUTH_TOKEN.REFRESH, authCookieOptions());
+
+        // response
         res.status(200).json(successResponseData(SUCCESS_RESPONSE_CODE.ok, "Logged out successfully"));
     } catch (err) {
         next(err);
@@ -230,7 +237,7 @@ export const verifySession = async (req: Request, res: Response, next: NextFunct
         // set cookie
         res.cookie(COOKIE_VALUES.REFRESH_TOKEN, data.refresh_token, authCookieOptions());
         if(data.userCookieId) {
-            res.cookie(getTrustedDeviceCookieName(data.userCookieId), data.trusted_device_token, generateCookieOptions(ONE_DAY_MS * 30, true));
+            res.cookie(getTrustedDeviceCookieName(data.userCookieId), data.trusted_device_token, generateCookieOptions(ONE_DAY_MS * (data.forgetAfter ?? 30 ), true));
         }
 
         // destroy verification cookie

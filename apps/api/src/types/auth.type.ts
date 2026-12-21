@@ -9,6 +9,7 @@ type RequireVerificationData = {
 // app to presentation layer
 export type AuthResult = AuthCredentials & {
     userCookieId? : string,
+    forgetAfter? : number,
 }
 
 export type SigninResult = RequireVerificationData | {

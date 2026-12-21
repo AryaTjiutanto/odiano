@@ -12,6 +12,7 @@ import { getRevokedSessionCacheName } from "../helpers/session.helper.js";
 import { authCookieOptions } from "../libs/auth/auth.cookie.js";
 import { getTrustedDeviceCookieName } from "../helpers/auth/trustedDevice.helper.js";
 import { User } from "../models/user.model.js";
+import { generateCookieOptions } from "../utils/cookieOptions.js";
 
 export const updateSessionRefreshToken = async (sessionId: string, refreshToken: string, setting: { updateLastLogin: boolean, updateExpireAt: boolean }) => {
      const session = await Session.findById(sessionId);
@@ -33,17 +34,18 @@ export const updateSessionRefreshToken = async (sessionId: string, refreshToken:
     await session.save();
 }
 
-export const createSession = async ({ userId, trustedDeviceId, dbSession, userAgent }: {
+export const createSession = async ({ userId, trustedDeviceId, dbSession, userAgent, forgetAfter }: {
     userId: Types.ObjectId | string,
     userAgent?: string | null,
     trustedDeviceId?: string,
     dbSession?: ClientSession
+    forgetAfter? : number
 }): Promise<string> => {
     const [session] = await Session.create([{
         userId,
         userAgent,
         ...(trustedDeviceId ? { trustedDevice: trustedDeviceId } : {}),
-        expireAt: addTimeToCurrentDate(30 * 24 * 60 * 60 * 1000),
+        expireAt: addTimeToCurrentDate(ONE_DAY_MS * (forgetAfter ?? 30)),
         lastLogin: new Date(),
     }], {
         session: dbSession
@@ -52,14 +54,16 @@ export const createSession = async ({ userId, trustedDeviceId, dbSession, userAg
     return session._id.toString();
 }
 
-export const createAuthSession = async ({ userId, trustedDeviceId, userAgent }: {
+export const createAuthSession = async ({ userId, trustedDeviceId, userAgent, forgetAfter }: {
     userId: string,
     userAgent?: string | null,
     trustedDeviceId?: string,
+    forgetAfter? : number,
 }): Promise<AuthTokens> => {
     const sessionId = await createSession({
         userId,
         userAgent,
+        forgetAfter : (forgetAfter ?? 30),
         ...(trustedDeviceId ? { trustedDeviceId } : {})
     });
 
@@ -142,11 +146,11 @@ export const validateRequestSession = async (res: Response, userId : string, ses
     if (!isRevoked) return;
 
     // delete cookies
-    const user = await User.findById(userId).select("cookieId").lean();
+    const user = await User.findById(userId).select("cookieId settings.security.forgetAfter").lean();
 
     res.clearCookie(AUTH_TOKEN.REFRESH, authCookieOptions());
     if(user?.cookieId) {
-        res.clearCookie(getTrustedDeviceCookieName(user.cookieId), authCookieOptions());
+        res.clearCookie(getTrustedDeviceCookieName(user.cookieId), generateCookieOptions(ONE_DAY_MS * user.settings.security.forgetAfter, true));
     }
     
     throw new AppError(401, ERROR_RESPONSE_CODE.revokedSession, "revoked session");

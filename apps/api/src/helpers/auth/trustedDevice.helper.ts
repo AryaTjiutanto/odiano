@@ -2,6 +2,7 @@ import "../../bootstraps/env.bootstrap.js";
 import jwt from "jsonwebtoken";
 import { TokenPayload } from "../../libs/auth/auth.types.js";
 import { UnauthorizedError } from "../../errors/unauthorized.error.js";
+import logger from "../../libs/log/logger.js";
 
 type TrustedDeviceTokenPayload = {
     identifier: string,

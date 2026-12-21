@@ -4,7 +4,7 @@ import bcrypt from "bcrypt";
 type SessionSchema = {
     userId: Types.ObjectId,
     refreshToken? : string,
-    trustedDevice : Types.ObjectId,
+    trustedDevice? : Types.ObjectId,
     lastLogin : Date,
     revokedAt? : Date | null,
     expireAt : Date,
@@ -23,7 +23,7 @@ const sessionSchema = new Schema<SessionSchema>({
     },
     trustedDevice : {
         type : Types.ObjectId,
-        required : true,
+        required : false,
         ref : "TrustedDevice"
     },
     lastLogin : {
@@ -55,9 +55,9 @@ sessionSchema.index({
 })
 
 sessionSchema.pre("save", async function() {
-    if(this.isModified("refreshToken") && this.refreshToken) {
+    if (this.isModified("refreshToken") && this.refreshToken) {
         this.refreshToken = await bcrypt.hash(this.refreshToken, 12);
     }
-})
+});
 
 export const Session = model("Session", sessionSchema);
