@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAppSelector } from "../../../hooks/useRedux";
 import Profile from "../../profile/Profile";
-import { EllipsisVertical, FilePenLine, MailWarning } from "lucide-react";
+import { EllipsisVertical } from "lucide-react";
 import { Link } from "react-router-dom";
 import { autoUpdate, FloatingPortal, offset, shift, useClick, useDismiss, useFloating, useInteractions } from "@floating-ui/react";
 import { useLogout } from "../../../hooks/useLogout";

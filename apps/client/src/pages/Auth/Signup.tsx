@@ -9,7 +9,6 @@ import { initializeAuth } from "../../features/auth/auth.thunk";
 import { handleApiErrorNotification } from "../../helpers/errors/apiError.helper";
 import DateInputSection from "../../components/input/DateInputSection";
 import SEO from "../../components/seo/SEO";
-import { useEffect } from "react";
 import { setCredentials } from "../../features/auth/auth.slice";
 
 const Signup = () => {

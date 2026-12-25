@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import DotsLoader from "../../components/loader/DotsLoader";
 import GoogleLoginButton from "../../components/auth/GoogleLoginButton";
 import SEO from "../../components/seo/SEO";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { signin } from "../../services/auth.service";
 import ErrorAlert from "../../components/error/ErrorAlert";
 import { getApiError } from "../../helpers/errors/apiError.helper";
