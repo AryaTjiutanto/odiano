@@ -39,12 +39,12 @@ const SmallUserSuggestions = () => {
                                     <>
                                         {
                                             userQuery.data?.map((data) => (
-                                                <article className="w-full flex items-center" key={`user-suggestion-${data.id}`}>
+                                                <article className="w-full flex space-x-1 lg:space-x-0 items-center" key={`user-suggestion-${data.id}`}>
                                                     <Link to={`/profile/${data.username}`} className="flex flex-1 items-center space-x-2 truncate">
                                                         <div className="w-12 h-12">
                                                             <Profile data={data.profileImage} />
                                                         </div>
-                                                        <div className="flex-1">
+                                                        <div className="flex-1 min-w-0">
                                                             <h1 className="text-sm font-bold truncate">
                                                                 {data.name}
                                                             </h1>

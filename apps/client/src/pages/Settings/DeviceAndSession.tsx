@@ -24,12 +24,12 @@ const DeviceAndSessions = () => {
                     Devices and Sessions
                 </h1>
                 <div className="mt-3">
-                    <p className="text-sm text-neutral-400">
+                    <p className="sm:text-sm text-neutral-400">
                         Sessions are the devices you are using or that have used your Odiano account. These are the sessions where your account is currently logged in. You can log out of each session.
                     </p>
                 </div>
                 <div className="mt-10">
-                    <h2 className="text-base font-semibold">
+                    <h2 className="text-xl sm:text-base font-semibold">
                         Current active sessions
                     </h2>
                     <div className="mt-3">
@@ -43,10 +43,10 @@ const DeviceAndSessions = () => {
                 </div>
                 <div className="mt-10">
                     <div>
-                        <h2 className="text-base font-semibold">
+                        <h2 className="text-xl sm:text-base font-semibold">
                             Other sessions
                         </h2>
-                        <p className="text-sm mt-3 text-neutral-500">
+                        <p className="sm:text-sm mt-3 text-neutral-400">
                             You’re logged into these accounts on these devices and aren’t currently using them.
                         </p>
                     </div>

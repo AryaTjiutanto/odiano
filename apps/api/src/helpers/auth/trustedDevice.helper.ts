@@ -12,7 +12,7 @@ export const getTrustedDeviceCookieName = (userCookieId : string) : string => {
     return `odiano-device-${userCookieId}`;
 }
 
-export const generateTrustedDeviceToken = (payload: TrustedDeviceTokenPayload) => {
+export const generateTrustedDeviceToken = (payload: TrustedDeviceTokenPayload, expiresIn : number = 30) => {
     const trustedDeviceTokenSecret = process.env.TRUSTED_DEVICE_SECRET;
 
     if (!trustedDeviceTokenSecret) {
@@ -20,7 +20,7 @@ export const generateTrustedDeviceToken = (payload: TrustedDeviceTokenPayload) =
     }
 
     return jwt.sign(payload, trustedDeviceTokenSecret, {
-        expiresIn: "30d",
+        expiresIn: `${expiresIn}d`,
     })
 }
 

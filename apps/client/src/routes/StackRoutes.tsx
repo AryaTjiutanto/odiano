@@ -17,6 +17,7 @@ import SettingLayout from "../layouts/SettingLayout";
 import SocialContentLayout from "../layouts/SocialContentLayout";
 import DeviceAndSessions from "../pages/Settings/DeviceAndSession";
 import SecurityVerification from "../pages/Settings/SecurityVerification";
+import SettingsIndex from "../pages/Settings/Index";
 
 const StackRoutes = () => {
     const { stack } = useStackProvider();
@@ -57,8 +58,10 @@ const StackRoutes = () => {
                                     </Route>
                                 </Route>
 
-                                <Route element={<RequireAuthGuard/>}>
-                                    <Route path='/settings' element={<SettingLayout />}>
+                                <Route element={<RequireAuthGuard />}>
+                                    <Route path="/settings" element={<SettingsIndex />} />
+
+                                    <Route element={<SettingLayout />} path="/settings">
                                         <Route path="devices-and-sessions" element={<DeviceAndSessions />} />
                                         <Route path="security-verification" element={<SecurityVerification />} />
                                     </Route>

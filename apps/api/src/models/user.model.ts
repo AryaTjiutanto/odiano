@@ -32,6 +32,7 @@ type UserSchema = {
 
     cookieId : string,
     settings : UserSettings,
+    schemaVersion : number,
 }
 
 // schema
@@ -50,7 +51,7 @@ const userSettingsSchema = new mongoose.Schema<UserSettings>({
         criticalSettingVerification : {
             type : Boolean,
             default : false,
-            required : true,
+            required : false,
         }
     }
 });
@@ -113,6 +114,7 @@ const userSchema = new mongoose.Schema<UserSchema>({
         default : null,
         select : false,
     },
+    
     authentication : {
         required : true,
         type : authenticationSchema,
@@ -174,6 +176,10 @@ const userSchema = new mongoose.Schema<UserSchema>({
     },
     settings : {
         type : userSettingsSchema,
+    },
+    schemaVersion : {
+        type : Number,
+        required : true
     }
 }, { timestamps: true, toJSON : {versionKey : false} });
 

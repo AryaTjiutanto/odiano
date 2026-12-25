@@ -10,6 +10,12 @@ const redis = getRedis();
 export const setCache = async (key : string, payload : object | string | number, options : CacheOptions) => {
     let data = typeof payload == "object" ? JSON.stringify(payload) : payload;
 
+    console.log(`log (info) : set cache key`, {
+        key,
+        payload,
+        options
+    })
+
     try {
         if(options.NX && options.PX) {
             await redis.set(key, data, "PX", options.PX, "NX");
@@ -28,6 +34,10 @@ export const setCache = async (key : string, payload : object | string | number,
 }
 
 export const getCache = async <T>(key : string) : Promise<T | null> => {
+    console.log(`log (info) : get cache`, {
+        key,
+    })
+
     try {
         const cache = await redis.get(key);
 
@@ -46,6 +56,10 @@ export const getCache = async <T>(key : string) : Promise<T | null> => {
 }
 
 export const delCache = async (key : string) => {
+    console.log(`log (info) : del cache`, {
+        key,
+    })
+    
     try {
         await redis.del(key);
 
@@ -56,6 +70,10 @@ export const delCache = async (key : string) => {
 }
 
 export const getCachePTTL = async (key : string) => {
+    console.log(`log (info) : get cache ttl`, {
+        key,
+    })
+
     try {
         const ttl = await redis.pttl(key);
 
@@ -74,6 +92,10 @@ export const getCachePTTL = async (key : string) => {
 }
 
 export const isCacheExist = async (key : string) => {
+    console.log(`log (info) : is cache exist`, {
+        key,
+    })
+
     try {
         return await redis.exists(key);
     } catch {

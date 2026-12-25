@@ -47,7 +47,7 @@ const UserSummary = ({ data, usernameLocation, bioLength = "long", fn, followLis
                         </div>
                         {
                             currentUserId == data.id ?
-                                <Link to={`/profile/edit`} className="flex items-center justify-center w-23 sm:w-28 h-9 duration-100 bg-white hover:bg-transparent text-neutral-900 hover:text-neutral-100 text-sm border border-white rounded-lg" onClick={(e: any) => e.stopPropagation()}>
+                                <Link to={`/profile/edit`} className="flex items-center justify-center w-23 sm:w-28 lg:w-28 h-9 duration-100 bg-white hover:bg-transparent text-neutral-900 hover:text-neutral-100 text-sm border border-white rounded-lg" onClick={(e: any) => e.stopPropagation()}>
                                     Edit Profile
                                 </Link>
                                 :

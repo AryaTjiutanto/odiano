@@ -28,7 +28,7 @@ export const getSecuritySettings = async (req: Request, res: Response, next: Nex
 export const updateSecuritySetting = async (req: ReqBody<SetSecuritySchema>, res: Response, next: NextFunction) => {
     const userId = req.userId;
     const sessionId = req.sessionId;
-
+    
     try {
         if (!userId || !sessionId) {
             throw new UnauthorizedError();
@@ -40,12 +40,17 @@ export const updateSecuritySetting = async (req: ReqBody<SetSecuritySchema>, res
             settings: req.body,
             userId,
             sessionId: sessionId,
-            userAgent
+            userAgent,
+            cookies : req.cookies,
         });
 
         // handle trusted device
         if(result.updateTrustedDeviceToken) {
-            res.cookie(getTrustedDeviceCookieName(result.userCookieId), result.token, generateCookieOptions(ONE_DAY_MS * result.forgetAfter, true))
+            if(result.rememberMe && result.token) {
+                res.cookie(getTrustedDeviceCookieName(result.userCookieId), result.token, generateCookieOptions(ONE_DAY_MS * result.forgetAfter, true));
+            } else {
+                res.clearCookie(getTrustedDeviceCookieName(result.userCookieId), generateCookieOptions(ONE_DAY_MS * result.forgetAfter, true));
+            }
         }
 
         // response

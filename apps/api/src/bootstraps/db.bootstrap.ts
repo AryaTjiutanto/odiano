@@ -18,3 +18,9 @@ export const connectDB = async () => {
             logger.error("Failed to connect to mongodb : ", err);
         })
 }
+
+export const disconnectDatabase = async () => {
+    await mongoose.disconnect();
+
+    logger.info("Mongodb disconnect successfully");
+}

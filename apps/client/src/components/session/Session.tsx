@@ -64,23 +64,23 @@ const Session = ({ session, withLogoutButton = true, withDate = true, isActive =
     return (
         <div className="flex items-center justify-between" key={`session-${session.id}`}>
             <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 grid place-content-center rounded-full bg-neutral-950 border border-neutral-600">
-                    <Globe className="w-6" />
+                <div className="w-16 h-16 sm:w-12 sm:h-12 grid place-content-center rounded-full bg-neutral-950 border border-neutral-600">
+                    <Globe className="size-8 sm:size-auto" />
                 </div>
-                <div className="space-y-1">
-                    <h1 className="font-medium">{device.browser} ({device.os})</h1>
+                <div className="sm:space-y-1">
+                    <h1 className="text-lg sm:text-base font-medium">{device.browser} ({device.os})</h1>
                     {
                         withDate ?
-                            <div className="text-neutral-400 text-xs">
+                            <div className="text-neutral-400 text-lg sm:text-xs">
                                 {session.lastLogin ? formatDistanceToNow(new Date(session.lastLogin)) : "-"}
                             </div>
                             :
                             isActive ?
-                                <div className="text-sky-500 text-xs">
+                                <div className="text-sky-500 sm:text-xs">
                                     Active now
                                 </div>
                                 :
-                                <div className="text-red-500 text-xs">
+                                <div className="text-red-500 sm:text-xs">
                                     Unactive
                                 </div>
                     }

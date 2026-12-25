@@ -58,6 +58,10 @@ export const StackProvider = ({ children }: { children: React.ReactNode }) => {
     }   
 
     const pop = () => {
+        if(stack.length <= 1) {
+            return navigate("/", {replace : true});
+        }
+
         navigate(-1);
     }
 

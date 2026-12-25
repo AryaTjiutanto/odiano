@@ -22,8 +22,8 @@ const durations = [
 
 const SecurityVerification = () => {
     const [isInitialize, setIsInitialize] = useState<boolean>(false);
-    const [rememberMe, setRememberMe] = useState<boolean>(true);
-    const [forgetAfter, setForgetAfter] = useState<number>(30);
+    const [rememberMe, setRememberMe] = useState<boolean | null>(null);
+    const [forgetAfter, setForgetAfter] = useState<number | null>(null);
     // const [criticalSettingVerification, setCriticalSettingVerification] = useState<boolean>(false);
     const [isOpen, setIsOpen] = useState(false);
     const setQueryDataHandler = useSetQueryDataHandler();
@@ -42,8 +42,8 @@ const SecurityVerification = () => {
         function updateSettingsState() {
             if (!data || isInitialize) return;
 
-            setRememberMe(data.rememberMe || true);
-            setForgetAfter(data.forgetAfter || 30);
+            setRememberMe(data.rememberMe ?? null);
+            setForgetAfter(data.forgetAfter ?? null);
             // setCriticalSettingVerification(data.criticalSettingVerification || false);
 
             setIsInitialize(true);
@@ -81,7 +81,7 @@ const SecurityVerification = () => {
 
     // debounced callback
     useDebounceCallback(rememberMe, async (value) => {
-        if (rememberMe == data?.rememberMe) return;
+        if (rememberMe == data?.rememberMe || value === null) return;
 
         await updateSettingHandler({
             rememberMe: value
@@ -89,7 +89,7 @@ const SecurityVerification = () => {
     }, 1000);
 
     useDebounceCallback(forgetAfter, async (value) => {
-        if (forgetAfter == data?.forgetAfter) return;
+        if (forgetAfter == data?.forgetAfter || value === null) return;
 
         await updateSettingHandler({
             forgetAfter: value
@@ -122,16 +122,16 @@ const SecurityVerification = () => {
                     isPending ?
                         <SettingsSkelatonLoading />
                         :
-                        <div className="mt-5 max-w-[80%]">
+                        <div className="mt-5 sm:max-w-[90%] lg:max-w-[80%]">
                             <div className="space-y-3">
                                 {/* remember this device */}
                                 <div className="">
                                     <div>
                                         <div className="flex items-center justify-between">
-                                            <h3 className="text-base">
+                                            <h3 className="text-lg sm:text-base">
                                                 Remember this devices
                                             </h3>
-                                            <PillSwitch checked={rememberMe} onToggle={handleRememberMeToggle} />
+                                            <PillSwitch checked={rememberMe ?? true} onToggle={handleRememberMeToggle} />
                                         </div>
                                         <p className="max-w-[70%] text-sm text-neutral-400">
                                             Skip additional identity verification on this device when signing in again.
@@ -145,17 +145,17 @@ const SecurityVerification = () => {
                                             <h3 className={`text-base ${rememberMe ? "" : "text-neutral-500"}`}>
                                                 Forget after
                                             </h3>
-                                            <p className={`text-sm ${rememberMe ? "text-neutral-400" : "text-neutral-500"}`}>
+                                            <p className={`max-w-[90%] text-sm ${rememberMe ? "text-neutral-400" : "text-neutral-500"}`}>
                                                 How long this device remains trusted after logout or session ends
                                             </p>
                                         </div>
-                                        <div className={`relative w-28 ${!rememberMe && "pointer-events-none"}`}>
+                                        <div className={`relative w-32 md:w-40 lg:w-28 ${!rememberMe && "pointer-events-none"}`}>
                                             <button
                                                 type="button"
                                                 onClick={() => setIsOpen(prev => !prev)}
                                                 className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-sm cursor-pointer transition ${rememberMe ? "border-neutral-700 bg-neutral-900 text-white hover:bg-neutral-800" : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:bg-neutral-800"}`}
                                             >
-                                                {selected.label}
+                                                {selected?.label}
                                                 <ChevronDown
                                                     size={16}
                                                     className={`transition-transform ${isOpen ? "rotate-180" : ""}`}

@@ -8,7 +8,7 @@ const SocialContentLayout = () => {
                 <div className="col-span-14 sm:col-span-8">
                     <Outlet />
                 </div>
-                <div className="hidden sm:inline-block col-span-5 h-screen sticky top-0 right-0 pt-5 lg:pt-6 xl:pt-8 2xl:pl-20 md:pr-5 lg:pr-10 xl:pr-0">
+                <div className="hidden sm:inline-block col-span-5 h-screen sticky top-0 right-0 pt-5 lg:pt-6 xl:pt-8 2xl:pl-20 md:pr-0 lg:pr-10 xl:pr-0">
                     <RightSidebar />
                 </div>
             </div>
