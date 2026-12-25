@@ -6,11 +6,14 @@ import logger from "../libs/log/logger.js";
 const userSchemaMigration = async () => {
     try {
         const BATCH = 50;
+        const newSchemaVersion = 2;
 
         while (true) {
             const users = await User.find({
-                schemaVersion: mongoose.trusted({ $ne: 2 })
+                schemaVersion: mongoose.trusted({ $ne: newSchemaVersion })
             }).select("_id settings schemaVersion").limit(BATCH).lean();
+
+            logger.info(`${users.length} user need to update`);
 
             if (users.length === 0) break;
 
@@ -20,13 +23,15 @@ const userSchemaMigration = async () => {
                 }, {
                     $set: {
                         cookieId: crypto.randomBytes(16).toString("hex"),
-                        schemaVersion: 2,
+                        schemaVersion: newSchemaVersion,
 
-                        ...(user.settings ? {
-                            security: {
-                                forgetAfter: 30,
-                                rememberMe: true,
-                                criticalSettingVerification: true,
+                        ...(!user.settings ? {
+                            settings: {
+                                security: {
+                                    forgetAfter: 30,
+                                    rememberMe: true,
+                                    criticalSettingVerification: true,
+                                }
                             }
                         } : {})
                     }
