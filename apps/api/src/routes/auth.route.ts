@@ -7,13 +7,14 @@ import { validateData } from "../middlewares/validateData.middleware.js";
 import { authenticateUserSchema, createUserSchema } from "@odiano/shared";
 import { apiLimiter, consume, otpLimiter, refreshLimiter, signinLimiter, signupLimiter, verifyLimiter } from "../libs/limiter/index.js";
 import requireRequestVerificationToken from "../middlewares/requireRequestVerificationToken.middleware.js";
+import requireValidSession from "../middlewares/requireValidSession.middleware.js";
 
 const router = express.Router();
 
 router.post("/signin", consume(signinLimiter), requireGuest, validateData(authenticateUserSchema), signin);
 router.post("/signup", consume(signupLimiter), requireGuest, validateData(createUserSchema), signup);
-router.get("/me", consume(apiLimiter), requireAccessToken, me);
-router.post("/refresh", consume(refreshLimiter), requireRefreshToken, refresh);
+router.get("/me", consume(apiLimiter), requireAccessToken, requireValidSession, me);
+router.post("/refresh", consume(refreshLimiter), requireRefreshToken, requireValidSession, refresh);
 router.post("/logout", logout);
 
 
