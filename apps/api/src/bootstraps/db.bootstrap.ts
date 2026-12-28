@@ -16,6 +16,8 @@ export const connectDB = async () => {
         })
         .catch((err) => {
             logger.error("Failed to connect to mongodb : ", err);
+
+            throw err;
         })
 }
 
