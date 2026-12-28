@@ -12,6 +12,7 @@ import sessionRoutes from "./session.route.js";
 import settingRoutes from "./setting.route.js";
 import { apiLimiter, consume, followingLimiter } from "../libs/limiter/index.js";
 import { reportLimiter } from "../libs/limiter/limiters/report.limiter.js";
+import requireValidSession from "../middlewares/requireValidSession.middleware.js";
 
 const router = express.Router();
 
@@ -23,7 +24,7 @@ router.use("/following", consume(followingLimiter), requireAccessToken, followin
 router.use('/notification', consume(apiLimiter), requireAccessToken, notificationRoutes);
 router.use('/report', consume(reportLimiter), requireAccessToken, reportRoutes)
 router.use('/search', searchRoutes);
-router.use('/session', requireAccessToken, sessionRoutes);
-router.use('/setting', requireAccessToken, settingRoutes);
+router.use('/session', requireAccessToken, requireValidSession, sessionRoutes);
+router.use('/setting', requireAccessToken, requireValidSession, settingRoutes);
 
 export default router;

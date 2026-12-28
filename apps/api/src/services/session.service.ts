@@ -140,22 +140,6 @@ export const checkIsSessionRevoked = async (sessionId: string): Promise<Boolean>
     return !!isRevoked;
 }
 
-export const validateRequestSession = async (res: Response, userId : string, sessionId: string) => {
-    const isRevoked = await checkIsSessionRevoked(sessionId);
-
-    if (!isRevoked) return;
-
-    // delete cookies
-    const user = await User.findById(userId).select("cookieId settings.security.forgetAfter").lean();
-
-    res.clearCookie(AUTH_TOKEN.REFRESH, authCookieOptions());
-    if(user?.cookieId) {
-        res.clearCookie(getTrustedDeviceCookieName(user.cookieId), generateCookieOptions(ONE_DAY_MS * user.settings.security.forgetAfter, true));
-    }
-    
-    throw new AppError(401, ERROR_RESPONSE_CODE.revokedSession, "revoked session");
-}
-
 export const setRevokedSessionCache = async (sessionId: string) => {
     await setCache(getRevokedSessionCacheName(sessionId), "1", {
         PX: ONE_DAY_MS * 1

@@ -1,5 +1,6 @@
 import { SendOTPData } from "@odiano/queue";
 import resend from "../lib/resend/resend.js";
+import logger from "../lib/log/logger.js";
 
 export const sendEmail = async (data : SendOTPData) => {
     const response = await resend.emails.send({

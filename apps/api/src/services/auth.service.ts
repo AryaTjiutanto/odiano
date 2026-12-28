@@ -45,7 +45,7 @@ type SignupData = {
 }
 
 export const signIn = async ({ email, password, ip, userAgent, cookies }: SigninData): Promise<SigninResult> => {
-    const MAX_EMAIL_SIGNIN_ATTEMPT = 3;
+    const MAX_EMAIL_SIGNIN_ATTEMPT = 4;
     const MAX_SIGNIN_ATTEMPT = MAX_EMAIL_SIGNIN_ATTEMPT * 6;
 
     // track all signin attempts
@@ -109,7 +109,7 @@ export const signIn = async ({ email, password, ip, userAgent, cookies }: Signin
     if (!trustedDeviceId) {
         const verificationData = await createRequestVerificationToken(currentUser._id.toString());
 
-        await createAndSendOTP(currentUser.email, OTP_CHANNELS.EMAIL, {
+        await createAndSendOTP(email, OTP_CHANNELS.EMAIL, {
             purpose: OTP_PURPOSES.NEW_DEVICE_LOGIN,
             userAgent,
             target: verificationData.challengeId,

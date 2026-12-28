@@ -5,7 +5,7 @@ import { render } from "@react-email/components";
 import React from "react";
 import { getCache, setCache } from "@odiano/redis";
 import { AppError } from "../errors/appError.error.js";
-import { JOB_NAMES, QUEUE_NAMES, registerEmailJob } from "@odiano/queue";
+import { JOB_NAMES, QUEUE_NAMES, registerEmailJob, SendOTPData } from "@odiano/queue";
 
 import bcrypt from "bcrypt";
 import VerifyEmail from "../emails/verifyEmail.js";
@@ -15,6 +15,7 @@ import { ClientSession } from "mongoose";
 import { AUTH_CACHE_KEYS } from "../consts/cache/auth.const.js";
 import { trackAttemptHandler } from "../helpers/attempts/trackAttemptHandler.helper.js";
 import { VERIFICATION_CACHE_KEY } from "../consts/cache/verificationChallenge.const.js";
+import logger from "../libs/log/logger.js";
 
 type VerifyEmailData = {
     purpose: typeof OTP_PURPOSES.VERIFY_EMAIL,
@@ -50,7 +51,6 @@ export const createAndSendOTP = async (email: string, channel: OtpChannels, data
         target: data.target,
     }]);
 
-
     let content;
 
     switch (data.purpose) {
@@ -78,7 +78,7 @@ export const createAndSendOTP = async (email: string, channel: OtpChannels, data
         id: `email-otp-${otp[0]._id.toString()}`,
         email: email,
         content,
-    })
+    } satisfies SendOTPData)
 }
 
 export const verifyOTP = async (target: string, code: string, purpose: OtpPurposes, session?: ClientSession) => {
