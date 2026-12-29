@@ -1,3 +1,3 @@
-import { createLimiter } from "../core/limiter.factory.js";
+import { createRedisLimiter } from "../core/limiter.factory.js";
 
-export const signupLimiter = createLimiter({duration : (60 * 3), keyPrefix : "signup:", points : 15});
+export const signupLimiter = createRedisLimiter({duration : (60 * 3), keyPrefix : "signup:", points : 15});

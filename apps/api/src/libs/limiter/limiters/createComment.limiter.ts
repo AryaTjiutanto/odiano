@@ -1,6 +1,6 @@
-import { createLimiter } from "../core/limiter.factory.js";
+import { createRedisLimiter } from "../core/limiter.factory.js";
 
-const commentLimiter = createLimiter({
+const commentLimiter = createRedisLimiter({
     duration : 1 * 30,
     points : 6,
     keyPrefix : "comment:create:",

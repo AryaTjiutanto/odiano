@@ -11,8 +11,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "seed:dev": "tsx src/seeders/index.ts",
     "seed": "node dist/seeders/index.js",
-    "migrate:dev" : "tsx src/migrations/index.ts",
-    "migrate" : "node dist/migrations/index.js"
+    "migrate:dev": "tsx src/migrations/index.ts",
+    "migrate": "node dist/migrations/index.js"
   },
   "keywords": [],
   "author": "",

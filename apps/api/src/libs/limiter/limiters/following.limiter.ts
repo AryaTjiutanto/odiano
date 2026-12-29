@@ -1,3 +1,3 @@
-import { createLimiter } from "../core/limiter.factory.js";
+import { createInMemoryLimiter } from "../core/limiter.factory.js";
 
-export const followingLimiter = createLimiter({duration : 30, keyPrefix : "following:",points: 50});
+export const followingLimiter = createInMemoryLimiter({duration : 30, keyPrefix : "following:",points: 50});

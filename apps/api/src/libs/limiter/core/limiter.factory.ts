@@ -7,7 +7,7 @@ type CreateLimiterProps = {
     keyPrefix: string,
 }
 
-export const createLimiter = (props: CreateLimiterProps) => {
+export const createRedisLimiter = (props: CreateLimiterProps) => {
     return new RateLimiterRedis({
         duration: props.duration,
         points: props.points,
@@ -18,5 +18,13 @@ export const createLimiter = (props: CreateLimiterProps) => {
             points: props.points,
             keyPrefix: props.keyPrefix,
         })
+    })
+}
+
+export const createInMemoryLimiter = (props: CreateLimiterProps) => {
+    return new RateLimiterMemory({
+        duration : props.duration,
+        points: props.points,
+        keyPrefix: props.keyPrefix,
     })
 }

@@ -1,3 +1,3 @@
-import { createLimiter } from "../core/limiter.factory.js";
+import { createInMemoryLimiter } from "../core/limiter.factory.js";
 
-export const postIndexLimiter = createLimiter({duration : 30, keyPrefix : "posts:index:", points : 10}); 
+export const postIndexLimiter = createInMemoryLimiter({duration : 30, keyPrefix : "posts:index:", points : 10}); 

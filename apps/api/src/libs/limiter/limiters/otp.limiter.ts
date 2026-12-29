@@ -1,6 +1,6 @@
-import { createLimiter } from "../core/limiter.factory.js";
+import { createRedisLimiter } from "../core/limiter.factory.js";
 
-export const otpLimiter = createLimiter({
+export const otpLimiter = createRedisLimiter({
     duration : 12,
     points: 2,
     keyPrefix: "otp:",
