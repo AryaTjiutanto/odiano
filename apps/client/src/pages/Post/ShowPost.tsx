@@ -21,6 +21,7 @@ import usePostHandler from "../../hooks/usePostHandler";
 import { getPost } from "../../services/post.service";
 import PostMenu from "../../components/floating-menu/PostMenu";
 import SEO from "../../components/seo/SEO";
+import { truncateText } from "../../utils/truncateText.util";
 
 const ShowPost = () => {
     const navigate = useNavigate();
@@ -61,7 +62,7 @@ const ShowPost = () => {
     // display
     return (
         <>
-            <SEO title={`${postQuery.data?.author?.name ?? ""} on Odiano : "${postQuery.data?.content ?? ""}"`} withTitleSuffix={false} />
+            <SEO title={`${postQuery.data?.author?.name ?? ""} on Odiano : "${postQuery.data?.content ?? ""}"`} withTitleSuffix={false}/>
 
             {
                 postQuery.isPending &&
