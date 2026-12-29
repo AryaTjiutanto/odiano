@@ -21,7 +21,6 @@ import usePostHandler from "../../hooks/usePostHandler";
 import { getPost } from "../../services/post.service";
 import PostMenu from "../../components/floating-menu/PostMenu";
 import SEO from "../../components/seo/SEO";
-import { truncateText } from "../../utils/truncateText.util";
 
 const ShowPost = () => {
     const navigate = useNavigate();

@@ -23,7 +23,7 @@ const SocketProvider = ({children} : Props) => {
         return () => {
             socket.disconnect()
         };
-    }, [!!accessToken]);
+    }, [accessToken]);
 
     return children;
 }
