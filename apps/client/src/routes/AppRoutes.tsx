@@ -11,12 +11,27 @@ import RequireRoleGuard from "../guard/RequireRoleGuard";
 import { ROLES } from "@odiano/shared";
 import DashboardLayout from "../layouts/DashboardLayout";
 import HomeAdminDashboard from "../pages/admin/Dashboard/Home";
-import StackRoutes from "./StackRoutes";
-import SocialWrapper from "../layouts/SocialWrapper";
 import RequireUnverifiedSession from "../guard/RequireUnverifiedSession";
 import OtpVerification from "../pages/Auth/OtpVerification";
 import { resendSessionVerification, verifySession } from "../services/session.service";
 import { resendEmailVerificationOTP, verifyEmail } from "../services/auth.service";
+import SocialContentLayout from "../layouts/SocialContentLayout";
+import ExploreLayout from "../layouts/ExploreLayout";
+import Explore from "../pages/Social/Explore";
+import { Search } from "lucide-react";
+import Homepage from "../pages/Social/Home";
+import ShowPost from "../pages/Post/ShowPost";
+import ProfileWrapper from "../layouts/ProfileWrapper";
+import Profile from "../pages/Social/Profile";
+import NotificationModalWrapper from "../layouts/NotificationModalWrapper";
+import Notification from "../pages/Social/Notification";
+import EditProfile from "../pages/Social/EditProfile";
+import SettingsIndex from "../pages/Settings/Index";
+import SettingLayout from "../layouts/SettingLayout";
+import DeviceAndSessions from "../pages/Settings/DeviceAndSession";
+import SecurityVerification from "../pages/Settings/SecurityVerification";
+import NotFoundPage from "../pages/error/NotFoundPage";
+import SocialWrapper from "../layouts/SocialWrapper";
 
 const AppRoutes = () => {
     return (
@@ -32,12 +47,12 @@ const AppRoutes = () => {
 
                 {/* email verification */}
                 <Route element={<RequireUnVerify />}>
-                    <Route path='/email/verify' element={<OtpVerification resendService={resendEmailVerificationOTP} verificationService={verifyEmail} navigateTo="/onboarding"/>} />
+                    <Route path='/email/verify' element={<OtpVerification resendService={resendEmailVerificationOTP} verificationService={verifyEmail} navigateTo="/onboarding" />} />
                 </Route>
 
                 {/* session verification */}
                 <Route element={<RequireUnverifiedSession />}>
-                    <Route path='/verify' element={<OtpVerification resendService={resendSessionVerification} verificationService={verifySession} shortDescription="We have sent an OTP to your email"/>} />
+                    <Route path='/verify' element={<OtpVerification resendService={resendSessionVerification} verificationService={verifySession} shortDescription="We have sent an OTP to your email" />} />
                 </Route>
 
                 {/* onboarding */}
@@ -54,10 +69,51 @@ const AppRoutes = () => {
                     </Route>
                 </Route>
 
-                {/* stack routes */}
+                {/* social */}
                 <Route element={<SocialWrapper />}>
-                    <Route path="*" element={<StackRoutes />} />
+
+                    <Route element={<SocialContentLayout />}>
+                        <Route element={<ExploreLayout />}>
+                            <Route path='/explore' element={<Explore />} />
+                            <Route path='/search' element={<Search />} />
+                        </Route>
+
+                        <Route path='/' element={<Homepage />} />
+
+                        {/* post */}
+                        <Route path='/:username/post/:postPublicId' element={<ShowPost />} />
+
+                        {/* profile */}
+                        <Route element={<ProfileWrapper />}>
+                            <Route path='/profile/:username' element={<Profile />} />
+                        </Route>
+
+                        {/* require auth */}
+                        <Route element={<RequireAuthGuard />}>
+                            <Route element={<NotificationModalWrapper />}>
+                                <Route path='/notification' element={<Notification />} />
+                            </Route>
+
+                            <Route path='/profile/edit' element={<EditProfile />} />
+                        </Route>
+                    </Route>
+
+                    {/* <Route path="/settings" element={<SettingsIndex />} /> */}
+
+                    <Route element={<SettingLayout />} path="/settings">
+                        <Route element={<RequireAuthGuard />}>
+                            <Route path="devices-and-sessions" element={<DeviceAndSessions />} />
+                            <Route path="security-verification" element={<SecurityVerification />} />
+                        </Route>
+                    </Route>
                 </Route>
+
+                <Route path='*' element={<NotFoundPage />} />
+
+                {/* stack routes */}
+                {/* <Route element={<SocialWrapper />}>
+                    <Route path="*" element={<StackRoutes />} />
+                </Route> */}
 
                 {/* not fond */}
                 {/* <Route path='*' element={<NotFoundPage />} /> */}
