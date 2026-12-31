@@ -15,7 +15,7 @@ const Homepage = () => {
     const { data, isPending, isFetchingNextPage, hasNextPage, fetchNextPage } = useInfiniteQuery({
         queryFn: ({ pageParam }) => getPosts(pageParam),
         queryKey: postsQueryKey,
-        staleTime: 10 * 1000,
+        staleTime: 60 * 1000,
         gcTime: DEFAULT_GC_TIME,
         initialPageParam: null,
         refetchOnMount: false,

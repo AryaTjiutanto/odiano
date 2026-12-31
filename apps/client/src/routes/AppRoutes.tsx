@@ -98,7 +98,7 @@ const AppRoutes = () => {
                         </Route>
                     </Route>
 
-                    {/* <Route path="/settings" element={<SettingsIndex />} /> */}
+                    <Route path="/settings" element={<SettingsIndex />} />
 
                     <Route element={<SettingLayout />} path="/settings">
                         <Route element={<RequireAuthGuard />}>
